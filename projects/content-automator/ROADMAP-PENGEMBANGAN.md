@@ -175,6 +175,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | _(operasional DB, tanpa commit)_ | Audit skema live membuktikan penyebab “Gagal menyimpan proyek”: kolom `schedule_id` + index unik belum ada di DB live. Migrasi aditif diterapkan (kolom, backfill, index unik, trigger profil + backfill profil), seed Indibiz dijalankan untuk akun pemilik, lalu uji teknis 5 akun sintetis lolos semua dan dibersihkan total | 13 Des 2026 |
 | `349da32` | Sync v1: auto-sync akun saat login/sesi pulih, gabung jadwal per ID dengan `updatedAt`, Brand Kit tanpa timpa paksa, riwayat proyek otomatis, status sinkron; hapus jadwal demo + 11 uji `sync.test.js`; verifikasi E2E Chrome headless dengan akun Supabase sementara yang dibersihkan total | 13 Des 2026 |
 | `0dc0323` | UX mobile-first P0–P2: Studio 3 langkah + pratinjau lengket, autosave seluruh draf, tab bar HP, tipografi/touch, Generate dipisah dari jadwal, bahasa disederhanakan, Akun/Identitas Usaha dirapikan, contoh usaha & empty state, PWA (manifest + service worker) | 13 Des 2026 |
+| `c2411be` | Navigasi baru Nav P0–P2: tab bar Buat/Proyek/Jadwal/Lainnya, halaman Lainnya & Proyek, sidebar berkelompok + kartu akun, back stack + aksi halaman, chip sinkron/offline, Bantuan, command palette, sheet AI, pencarian, dirty dot | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
