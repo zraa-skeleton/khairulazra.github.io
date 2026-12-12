@@ -82,24 +82,24 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ### G1 — Cepat dan berdampak langsung
 
-- [ ] Validasi pristine: baris baru tidak langsung merah; error muncul setelah field disentuh/ditinggalkan atau saat tombol ditekan (rujukan: Baymard, *avoid premature validation*)
-- [ ] Header kolom terlihat pada panel paket (Nilai · Satuan / Nama paket / Harga · Periode) — recognition, bukan recall (NN/g #6)
-- [ ] Pesan error spesifik per baris (mis. “Baris 3: Harga kosong”), bukan hitungan generik (Baymard, *adaptive error messages*)
-- [ ] Peringatan Rasio Story saat mode Multi-Paket (“paling baik di Feed 4:5”) agar hasil tidak dibungkus blur tak terbaca
-- [ ] Placeholder digenerikkan di mode generik (placeholder “Contoh: Indibiz Paket 1 Gbps” diganti contoh netral saat bukan tema Indibiz)
+- [x] ~~Validasi pristine: baris baru tidak langsung merah; error muncul setelah field disentuh/ditinggalkan atau saat tombol ditekan (rujukan: Baymard, *avoid premature validation*)~~
+- [x] ~~Header kolom terlihat pada panel paket (Nilai · Satuan / Nama paket / Harga · Periode) — recognition, bukan recall (NN/g #6)~~
+- [x] ~~Pesan error spesifik per baris (mis. “Baris 3: Harga kosong”), bukan hitungan generik (Baymard, *adaptive error messages*)~~
+- [x] ~~Peringatan Rasio Story saat mode Multi-Paket (“paling baik di Feed 4:5”) agar hasil tidak dibungkus blur tak terbaca~~
+- [x] ~~Placeholder digenerikkan di mode generik (placeholder “Contoh: Indibiz Paket 1 Gbps” diganti contoh netral saat bukan tema Indibiz)~~
 
 ### G2 — Pengendalian dan ketahanan
 
-- [ ] Urungkan (undo) untuk hapus baris dan muat preset — toast dengan tombol Urungkan ±10 detik (NN/g #3)
-- [ ] Draf form tersimpan otomatis di `localStorage` (debounced) + banner pemulihan setelah refresh
-- [ ] Target sentuh tombol baris/panel membesar ke ±40–44px di layar sentuh (WCAG 2.2 target size)
-- [ ] Panel terlipat menjadi ringkasan setelah terisi valid (mengurangi scroll di HP)
+- [x] ~~Urungkan (undo) untuk hapus baris dan muat preset — toast dengan tombol Urungkan ±10 detik (NN/g #3)~~
+- [x] ~~Draf form tersimpan otomatis di `localStorage` (debounced) + banner pemulihan setelah refresh~~
+- [x] ~~Target sentuh tombol baris/panel membesar ke ±40–44px di layar sentuh (WCAG 2.2 target size)~~
+- [x] ~~Panel terlipat menjadi ringkasan setelah terisi valid (mengurangi scroll di HP)~~
 
 ### G3 — Aksesibilitas & fokus
 
-- [ ] Segmented Mode Harga mengikuti pola radiogroup penuh: satu tab stop + navigasi panah kiri/kanan (WAI-ARIA APG / Material)
-- [ ] Fokus dipindahkan secara sadar setelah “Pakai Template Ini” (ke status poster), tidak tertinggal di luar layar
-- [ ] Audit kontras teks kecil poster pada ukuran tampil feed (catatan 16px / ketentuan 19px pada kanvas 1080px)
+- [x] ~~Segmented Mode Harga mengikuti pola radiogroup penuh: satu tab stop + navigasi panah kiri/kanan (WAI-ARIA APG / Material)~~
+- [x] ~~Fokus dipindahkan secara sadar setelah “Pakai Template Ini” (ke status poster), tidak tertinggal di luar layar~~
+- [x] ~~Audit kontras teks kecil poster pada ukuran tampil feed (catatan 16px / ketentuan 19px pada kanvas 1080px)~~
 
 ### G4 — Validasi dengan pengguna nyata
 
@@ -125,6 +125,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | `ded6d21` | Fase 1: AI visual dilewati di mode paket; caption & prompt sadar daftar paket | 12 Des 2026 |
 | `98b7251` | Fase 2: komposisi poster (headline tengah 2 baris, visual kiri-bawah, wordmark Telkom vektor) | 13 Des 2026 |
 | `328f76e` | Fase 3: 16 uji otomatis + dokumentasi troubleshooting | 13 Des 2026 |
+| `27ba1a8` | Fase G: kenyamanan pengguna (validasi pristine, undo, draf, keyboard segmented, Story warning) + ketahanan simpan akun (retry refresh sesi, fallback skema live, pesan error asli) | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
