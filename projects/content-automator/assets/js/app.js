@@ -160,7 +160,582 @@
     return el ? String(el.value || "").trim() : "";
   }
 
+  // --- Preset Paket Harga Indibiz (template khusus multi-paket) ----------
+  // Teks preset sama dengan isi awal textarea di index.html; di sini menjadi
+  // sumber untuk tombol "isi preset" dan pemuat Brand Kit/proyek lama.
+  const PRESET_PAKET_INDIBIZ = [
+    { label: "Internet Only", nilai: "50", satuan: "Mbps", harga: "320.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" },
+    { label: "Internet Only", nilai: "75", satuan: "Mbps", harga: "365.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" },
+    { label: "Internet Only", nilai: "100", satuan: "Mbps", harga: "440.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" },
+    { label: "Internet Only", nilai: "150", satuan: "Mbps", harga: "540.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" },
+    { label: "Internet Only", nilai: "200", satuan: "Mbps", harga: "675.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" },
+    { label: "Internet Only", nilai: "300", satuan: "Mbps", harga: "950.000", mataUang: "Rp", periode: "/bulan", catatan: "Upload: Download (1:2)\nBiaya Pasang Rp150 Ribu" }
+  ];
+  const PRESET_KETENTUAN_INDIBIZ = [
+    "Speed di atas 100 Mbps mendapatkan ONT Premium",
+    "Bandwidth upload download 1:2",
+    "Diskon Biaya Pasang 70% (dari Rp 500.000 menjadi Rp 150.000)",
+    "Harga Belum Termasuk PPN 11%"
+  ];
+
+  // Pisahkan teks harga menjadi mata uang, angka, dan periode:
+  // "Rp45.000/pcs" -> { mataUang:"Rp", harga:"45.000", periode:"/pcs" },
+  // "45.000 per sesi" -> periode "/sesi". Tanpa sufiks, periode kosong.
+  function parseHargaPaket(raw) {
+    let teks = String(raw || "").trim();
+    let periode = "";
+    const perSufiks = teks.match(/\s*(?:\/|per\s+)([A-Za-z][A-Za-z0-9_-]*)\s*$/i);
+    if (perSufiks && /\d/.test(teks)) {
+      periode = "/" + perSufiks[1];
+      teks = teks.slice(0, perSufiks.index).trim();
+    }
+    let mataUang = "Rp";
+    const prefix = teks.match(/^([A-Za-z$]{1,3})\s*(?=\d)/);
+    if (prefix) {
+      mataUang = prefix[1];
+      teks = teks.slice(prefix[0].length).trim();
+    }
+    return { mataUang, harga: teks.replace(/\s+/g, " "), periode };
+  }
+
+  // Normalisasi periode yang diketik pengguna: "bulan" -> "/bulan", kosong tetap kosong.
+  function normalisasiPeriode(raw) {
+    const teks = String(raw || "").trim();
+    if (!teks) return "";
+    return teks.startsWith("/") ? teks : "/" + teks.replace(/^\//, "");
+  }
+
+  // Pisahkan teks nilai menjadi label bawaan (khusus jalur legacy), nilai
+  // utama, dan satuan bebas apa pun (Mbps, pcs, ml, … — bukan khusus internet).
+  function pisahNilaiPaket(teksNilai, labelBawa) {
+    const mentah = String(teksNilai || "").trim();
+    const m = mentah.match(/^(.*?)\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z][A-Za-z0-9 /-]*)?$/i);
+    if (m && m[2]) {
+      return {
+        label: labelBawa || m[1].trim() || "Paket",
+        nilai: m[2],
+        satuan: (m[3] || "").trim()
+      };
+    }
+    return { label: labelBawa || "Paket", nilai: mentah, satuan: "" };
+  }
+
+  // Format Mode Teks v2 (4 segmen): "Label | Nilai Satuan | Harga Periode | Catatan".
+  // Format lama 3 segmen ("Nilai Satuan | Harga | Catatan") tetap diterima.
+  function parsePaketDariTeks(raw) {
+    return String(raw || "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const parts = line.split("|").map((s) => s.trim());
+        let label = "Paket";
+        let nilaiMentah = "";
+        let hargaMentah = "";
+        let catatan = "";
+        if (parts.length >= 4) {
+          label = parts[0] || "Paket";
+          nilaiMentah = parts[1] || "";
+          hargaMentah = parts[2] || "";
+          catatan = parts.slice(3).join(" | ");
+        } else if (parts.length === 3) {
+          nilaiMentah = parts[0] || "";
+          hargaMentah = parts[1] || "";
+          catatan = parts[2] || "";
+        } else if (parts.length === 2) {
+          nilaiMentah = parts[0] || "";
+          hargaMentah = parts[1] || "";
+        } else {
+          nilaiMentah = parts[0] || "";
+        }
+        const nilaiSatuan = pisahNilaiPaket(nilaiMentah, parts.length >= 4 ? label : "");
+        if (parts.length >= 4) nilaiSatuan.label = label;
+        const hargaParsed = parseHargaPaket(hargaMentah);
+        const catatanLines = catatan.split(/•|\n/).map((s) => s.trim()).filter(Boolean);
+        return {
+          label: nilaiSatuan.label,
+          nilai: nilaiSatuan.nilai,
+          kecepatan: nilaiSatuan.nilai,
+          satuan: nilaiSatuan.satuan,
+          harga: hargaParsed.harga,
+          mataUang: hargaParsed.mataUang,
+          periode: hargaParsed.periode,
+          catatan: catatanLines.join("\n")
+        };
+      })
+      .filter((p) => p.nilai || p.harga);
+  }
+
+  function teksDariPaket(list) {
+    if (!Array.isArray(list)) return "";
+    return list
+      .map((p) => {
+        if (!p || typeof p !== "object") return String(p || "");
+        const catatanLines = Array.isArray(p.catatan)
+          ? p.catatan
+          : String(p.catatan || "").split(/\n|•/).map((s) => s.trim()).filter(Boolean);
+        const nilai = String(p.nilai || p.kecepatan || "").trim();
+        const nilaiSatuan = [nilai, String(p.satuan || "").trim()].filter(Boolean).join(" ");
+        const hargaStr = (String(p.mataUang || "Rp").trim() + String(p.harga || "").trim() + normalisasiPeriode(p.periode)).trim();
+        // Selalu 4 segmen agar parser v2 tidak tertukar dengan format lama 3 segmen.
+        return [String(p.label || "Paket").trim(), nilaiSatuan, hargaStr, catatanLines.join(" • ")].join(" | ");
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  function parseKetentuanDariTeks(raw) {
+    if (Array.isArray(raw)) return raw.map((s) => String(s || "").trim()).filter(Boolean);
+    return String(raw || "")
+      .split("\n")
+      .map((s) => s.replace(/^\s*\d+[.)]\s*/, "").trim())
+      .filter(Boolean);
+  }
+
+  function teksDariKetentuan(list) {
+    if (Array.isArray(list)) return list.join("\n");
+    return parseKetentuanDariTeks(list).join("\n");
+  }
+
+  function hargaMulaiDariPaket(paket) {
+    let best = null;
+    (paket || []).forEach((p) => {
+      const parsed = parseHargaPaket((p && p.harga) || "");
+      const hargaBersih = p && p.harga ? parsed.harga : "";
+      const angka = parseInt(hargaBersih.replace(/[^\d]/g, ""), 10);
+      if (!isNaN(angka) && (best === null || angka < best.angka)) {
+        best = {
+          angka,
+          teks: hargaBersih,
+          mataUang: String((p && p.mataUang) || parsed.mataUang || "Rp").trim(),
+          periode: normalisasiPeriode((p && p.periode) || parsed.periode)
+        };
+      }
+    });
+    return best ? "Mulai " + best.mataUang + best.teks + best.periode : "";
+  }
+
+  window.ContentPaketPreset = {
+    PRESET_PAKET_INDIBIZ,
+    PRESET_KETENTUAN_INDIBIZ,
+    parsePaketDariTeks,
+    teksDariPaket,
+    parseHargaPaket,
+    normalisasiPeriode,
+    parseKetentuanDariTeks,
+    teksDariKetentuan,
+    hargaMulaiDariPaket,
+    bacaBarisPaket,
+    bacaBarisKetentuan
+  };
+
+  // --- Panel baris Paket Harga (UI khusus template paket) ----------------
+  // Sumber data utama adalah baris-baris input di panel; textarea Mode Teks
+  // dipertahankan sebagai jalur lanjutan dan tersinkron dua arah.
+  function buatTombolHapusPaket(label) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-mini paket-hapus";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML =
+      '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>';
+    btn.appendChild(svg);
+    return btn;
+  }
+
+  function buatInputPaket(kelas, placeholder, nilai, ariaLabel) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "paket-input " + kelas;
+    input.placeholder = placeholder || "";
+    input.value = nilai == null ? "" : String(nilai);
+    input.setAttribute("aria-label", ariaLabel);
+    return input;
+  }
+
+  function catatanKeDua(paket) {
+    if (!paket) return ["", ""];
+    const lines = Array.isArray(paket.catatan)
+      ? paket.catatan.map((s) => String(s || "").trim()).filter(Boolean)
+      : String(paket.catatan || "").split(/\n|•/).map((s) => s.trim()).filter(Boolean);
+    return [lines[0] || "", lines.slice(1).join(" • ")];
+  }
+
+  function buatBarisPaket(paket) {
+    const p = paket && typeof paket === "object" ? paket : {};
+    const catatan = catatanKeDua(p);
+    const row = document.createElement("div");
+    row.className = "paket-row";
+
+    const main = document.createElement("div");
+    main.className = "paket-row-main";
+    const num = document.createElement("span");
+    num.className = "paket-row-num";
+    num.textContent = "–";
+    main.appendChild(num);
+    main.appendChild(buatInputPaket("paket-label", "Nama paket (cth: Paket Hemat)", p.label || "", "Nama paket"));
+    const nilaiUtama = buatInputPaket(
+      "paket-nilai",
+      "50 / Reguler",
+      p.nilai || p.kecepatan || "",
+      "Nilai utama paket (bebas: angka, nama, atau ukuran)"
+    );
+    main.appendChild(nilaiUtama);
+
+    // Satuan teks bebas dengan saran datalist (Mbps, pcs, porsi, …) agar
+    // template ini bisa dipakai bisnis apa pun, bukan hanya layanan internet.
+    const satuan = buatInputPaket("paket-satuan", "Mbps", p.satuan || "", "Satuan nilai paket");
+    satuan.setAttribute("list", "saranSatuanPaket");
+    main.appendChild(satuan);
+
+    const hargaWrap = document.createElement("div");
+    hargaWrap.className = "paket-harga-wrap";
+    const mataUang = buatInputPaket("paket-matauang", "Rp", p.mataUang || "Rp", "Mata uang harga");
+    mataUang.setAttribute("list", "saranMataUangPaket");
+    hargaWrap.appendChild(mataUang);
+    const harga = buatInputPaket("paket-harga", "320.000", p.harga || "", "Harga paket");
+    harga.inputMode = "decimal";
+    hargaWrap.appendChild(harga);
+    const periode = buatInputPaket("paket-periode", "/bulan", p.periode || "", "Periode harga (contoh: /bulan, /pcs, /sesi)");
+    periode.setAttribute("list", "saranPeriodePaket");
+    hargaWrap.appendChild(periode);
+    main.appendChild(hargaWrap);
+
+    const hapus = buatTombolHapusPaket("Hapus paket ini");
+    hapus.addEventListener("click", () => {
+      row.remove();
+      window.sinkronBarisKeTeks();
+      perbaruiNomorBaris();
+      perbaruiRingkasanPaket();
+      jadwalkanPratinjauPaket();
+    });
+    main.appendChild(hapus);
+    row.appendChild(main);
+
+    const noteRow = document.createElement("div");
+    noteRow.className = "paket-row-note";
+    noteRow.appendChild(buatInputPaket("paket-catatan1", "Catatan 1 — cth: Upload: Download (1:2)", catatan[0], "Catatan pertama paket"));
+    noteRow.appendChild(buatInputPaket("paket-catatan2", "Catatan 2 — cth: Biaya Pasang Rp150 Ribu", catatan[1], "Catatan kedua paket"));
+    row.appendChild(noteRow);
+    return row;
+  }
+
+  function buatBarisKetentuan(teks) {
+    const row = document.createElement("div");
+    row.className = "ketentuan-row";
+    const num = document.createElement("span");
+    num.className = "ketentuan-num";
+    num.textContent = "–";
+    row.appendChild(num);
+    row.appendChild(buatInputPaket("ketentuan-input", "Poin ketentuan…", teks || "", "Poin ketentuan"));
+    const hapus = buatTombolHapusPaket("Hapus poin ketentuan ini");
+    hapus.addEventListener("click", () => {
+      row.remove();
+      window.sinkronBarisKeTeks();
+      perbaruiNomorBaris();
+      jadwalkanPratinjauPaket();
+    });
+    row.appendChild(hapus);
+    return row;
+  }
+
+  function perbaruiNomorBaris() {
+    const daftar = document.getElementById("daftarPaket");
+    if (daftar) {
+      Array.from(daftar.querySelectorAll(".paket-row")).forEach((row, i) => {
+        const num = row.querySelector(".paket-row-num");
+        if (num) num.textContent = String(i + 1);
+      });
+    }
+    const daftarKet = document.getElementById("daftarKetentuan");
+    if (daftarKet) {
+      Array.from(daftarKet.querySelectorAll(".ketentuan-row")).forEach((row, i) => {
+        const num = row.querySelector(".ketentuan-num");
+        if (num) num.textContent = String(i + 1) + ".";
+      });
+    }
+  }
+
+  function nilaiBaris(row, kelas) {
+    const node = row ? row.querySelector("." + kelas) : null;
+    return node ? String(node.value || "").trim() : "";
+  }
+
+  function stripPrefixMataUang(teks, mataUang) {
+    const bersih = String(teks || "").trim();
+    const mu = String(mataUang || "").trim();
+    if (mu && bersih.toLowerCase().startsWith(mu.toLowerCase())) return bersih.slice(mu.length).trim();
+    return bersih.replace(/^rp\s*/i, "");
+  }
+
+  function bacaBarisPaket() {
+    const daftar = document.getElementById("daftarPaket");
+    if (!daftar) return [];
+    return Array.from(daftar.querySelectorAll(".paket-row"))
+      .map((row) => ({
+        label: nilaiBaris(row, "paket-label"),
+        nilai: nilaiBaris(row, "paket-nilai"),
+        kecepatan: nilaiBaris(row, "paket-nilai"),
+        satuan: nilaiBaris(row, "paket-satuan"),
+        harga: stripPrefixMataUang(nilaiBaris(row, "paket-harga"), nilaiBaris(row, "paket-matauang")),
+        mataUang: nilaiBaris(row, "paket-matauang") || "Rp",
+        periode: normalisasiPeriode(nilaiBaris(row, "paket-periode")),
+        catatan: [nilaiBaris(row, "paket-catatan1"), nilaiBaris(row, "paket-catatan2")].filter(Boolean).join("\n")
+      }))
+      .filter((p) => p.nilai || p.harga || p.catatan || p.label);
+  }
+
+  function bacaBarisKetentuan() {
+    const daftar = document.getElementById("daftarKetentuan");
+    if (!daftar) return [];
+    return Array.from(daftar.querySelectorAll(".ketentuan-input"))
+      .map((node) => String(node.value || "").trim())
+      .filter(Boolean);
+  }
+
+  function barisPaketInvalid() {
+    const daftar = document.getElementById("daftarPaket");
+    if (!daftar) return 0;
+    // Nilai utama bersifat opsional (paket bisa berupa nama + harga saja);
+    // yang wajib hanya Harga.
+    return Array.from(daftar.querySelectorAll(".paket-row")).filter(
+      (row) => !nilaiBaris(row, "paket-harga")
+    ).length;
+  }
+
+  function perbaruiRingkasanPaket() {
+    const daftar = document.getElementById("daftarPaket");
+    if (!daftar) return;
+    const valid = bacaBarisPaket();
+    const mulai = hargaMulaiDariPaket(valid);
+    const ringkasan = document.getElementById("paketRingkasan");
+    const invalid = barisPaketInvalid();
+    if (ringkasan) {
+      ringkasan.textContent = valid.length
+        ? valid.length + " paket · " + mulai
+        : "Belum ada paket yang lengkap";
+    }
+    Array.from(daftar.querySelectorAll(".paket-row")).forEach((row) => {
+      const hargaKosong = !nilaiBaris(row, "paket-harga");
+      row.classList.toggle("paket-row-invalid", hargaKosong);
+      const hEl = row.querySelector(".paket-harga");
+      if (hEl) hEl.setAttribute("aria-invalid", hargaKosong ? "true" : "false");
+    });
+    const validasi = document.getElementById("paketValidasi");
+    if (validasi) {
+      validasi.hidden = invalid === 0;
+      if (invalid > 0) {
+        validasi.textContent = invalid + " baris belum lengkap — isi Harga pada setiap baris, atau hapus barisnya.";
+      }
+    }
+    const btnPakai = document.getElementById("btnPakaiTemplatePaket");
+    if (btnPakai) btnPakai.disabled = invalid > 0 || valid.length === 0;
+    const hargaEl = document.getElementById("inpHarga");
+    const sel = document.getElementById("inpTemplatePoster");
+    if (hargaEl && sel && sel.value === "paket-harga") {
+      hargaEl.placeholder = mulai || "Otomatis dari paket termurah";
+    }
+  }
+
+  function renderBarisPaket(list, ketentuan) {
+    const daftar = document.getElementById("daftarPaket");
+    const daftarKet = document.getElementById("daftarKetentuan");
+    if (daftar) {
+      daftar.innerHTML = "";
+      // Panel generik selalu mulai dari minimal satu baris agar bisa langsung
+      // diisi; preset Indibiz mengisi baris-barisnya sendiri lewat tombolnya.
+      const daftarFinal = list && list.length ? list : [{}];
+      daftarFinal.forEach((p) => daftar.appendChild(buatBarisPaket(p)));
+    }
+    if (daftarKet) {
+      daftarKet.innerHTML = "";
+      (ketentuan || []).forEach((t) => daftarKet.appendChild(buatBarisKetentuan(t)));
+    }
+    perbaruiNomorBaris();
+    perbaruiRingkasanPaket();
+  }
+
+  window.sinkronBarisKeTeks = function () {
+    const set = (id, v) => {
+      const node = document.getElementById(id);
+      if (node) node.value = v;
+    };
+    set("inpPaketHarga", teksDariPaket(bacaBarisPaket()));
+    set("inpKetentuan", teksDariKetentuan(bacaBarisKetentuan()));
+  };
+
+  window.sinkronTeksKeBaris = function () {
+    renderBarisPaket(
+      parsePaketDariTeks(nilaiInput("inpPaketHarga")),
+      parseKetentuanDariTeks(nilaiInput("inpKetentuan"))
+    );
+  };
+
+  window.tambahPaketBaris = function (data) {
+    const daftar = document.getElementById("daftarPaket");
+    if (!daftar) return;
+    daftar.appendChild(buatBarisPaket(data || {}));
+    perbaruiNomorBaris();
+    window.sinkronBarisKeTeks();
+    perbaruiRingkasanPaket();
+    jadwalkanPratinjauPaket();
+    const inputBaru = daftar.querySelector(".paket-row:last-child .paket-nilai");
+    if (inputBaru) inputBaru.focus();
+  };
+
+  window.tambahKetentuanBaris = function (teks) {
+    const daftar = document.getElementById("daftarKetentuan");
+    if (!daftar) return;
+    daftar.appendChild(buatBarisKetentuan(teks || ""));
+    perbaruiNomorBaris();
+    window.sinkronBarisKeTeks();
+    jadwalkanPratinjauPaket();
+    const inputBaru = daftar.querySelector(".ketentuan-row:last-child .ketentuan-input");
+    if (inputBaru) inputBaru.focus();
+  };
+
+  // jadwalkanPratinjau dideklarasikan di blok init bawah (function declaration,
+  // ter-hoist); pemanggilan dari handler pengguna selalu setelah init selesai.
+  function jadwalkanPratinjauPaket() {
+    if (typeof jadwalkanPratinjau === "function") jadwalkanPratinjau();
+  }
+
+  window.terapkanTemplatePaket = function () {
+    const valid = bacaBarisPaket();
+    const invalid = barisPaketInvalid();
+    if (!valid.length || invalid > 0) {
+      showToast("Lengkapi Harga pada setiap baris paket, atau hapus baris yang kosong.");
+      const daftar = document.getElementById("daftarPaket");
+      const target = daftar && daftar.querySelector(".paket-row-invalid .paket-harga");
+      if (target) target.focus();
+      return;
+    }
+    window.sinkronBarisKeTeks();
+    window.pilihModeTemplate("paket-harga");
+    showToast("Template Paket Harga diterapkan — " + valid.length + " paket ditampilkan pada poster.");
+    const canvas = document.getElementById("posterCanvas");
+    if (canvas && canvas.scrollIntoView) canvas.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  // Adaptasi form saat mode paket aktif (conditional disclosure): header
+  // segmented, panel, label, dan field yang tidak dipakai ikut berubah.
+  window.perbaruiValidasiTemplatePaket = function () {
+    const sel = document.getElementById("inpTemplatePoster");
+    const nilai = sel ? sel.value || "" : "";
+    const paket = nilai === "paket-harga";
+
+    document.querySelectorAll("[data-template-poster]").forEach((btn) => {
+      const aktif = btn.getAttribute("data-template-poster") === nilai;
+      btn.classList.toggle("is-selected", aktif);
+      btn.setAttribute("aria-checked", aktif ? "true" : "false");
+    });
+
+    const panel = document.getElementById("panelPaketHarga");
+    if (panel) panel.hidden = !paket;
+
+    const catatanMode = document.getElementById("catatanModeHarga");
+    if (catatanMode) {
+      catatanMode.textContent = paket
+        ? "Poster memakai grid paket dari panel di bawah dan caption memakai harga termurah."
+        : "Satu produk, satu harga — pilih dari 6 varian poster lokal.";
+    }
+
+    const setLabel = (id, teks) => {
+      const node = document.getElementById(id);
+      if (node) node.textContent = teks;
+    };
+    setLabel("lblProduk", paket ? "Headline Poster *" : "Nama Produk / Judul Promo *");
+    setLabel("lblAudiens", paket ? "Subheadline Poster *" : "Target Audiens *");
+    setLabel("lblHarga", paket ? "Harga Tunggal (otomatis)" : "Harga / Penawaran *");
+
+    const hargaEl = document.getElementById("inpHarga");
+    if (hargaEl) {
+      hargaEl.required = !paket;
+      hargaEl.disabled = paket;
+      if (!paket) hargaEl.placeholder = "Contoh: Rp299.000/bln";
+    }
+
+    // Palet & foto hanya dikunci oleh tema Indibiz; di mode paket generik
+    // keduanya aktif kembali dan dipakai engine (aksen palet / foto pengguna).
+    const temaEl = document.getElementById("inpPaketTema");
+    const temaIndibiz = paket && temaEl && temaEl.value === "indibiz";
+    const chipTema = document.getElementById("paketTemaAktif");
+    if (chipTema) chipTema.hidden = !temaIndibiz;
+
+    const grupPalet = document.getElementById("grupPalet");
+    if (grupPalet) grupPalet.classList.toggle("field-nonaktif", !!temaIndibiz);
+    const inpTemplate = document.getElementById("inpTemplate");
+    if (inpTemplate) inpTemplate.disabled = !!temaIndibiz;
+
+    const grupFoto = document.getElementById("grupFoto");
+    if (grupFoto) grupFoto.classList.toggle("field-nonaktif", !!temaIndibiz);
+    const inpFoto = document.getElementById("inpFoto");
+    if (inpFoto) inpFoto.disabled = !!temaIndibiz;
+    const fotoStatus = document.getElementById("fotoStatus");
+    if (fotoStatus) {
+      if (!fotoStatus.dataset.asli) fotoStatus.dataset.asli = fotoStatus.textContent;
+      fotoStatus.textContent = temaIndibiz
+        ? "Foto tidak dipakai di tema Indibiz (visual memakai aset 5G statis)."
+        : fotoStatus.dataset.asli;
+    }
+
+    if (paket) perbaruiRingkasanPaket();
+  };
+
+  window.pilihModeTemplate = function (nilai) {
+    const sel = document.getElementById("inpTemplatePoster");
+    if (sel) sel.value = nilai || "";
+    window.perbaruiValidasiTemplatePaket();
+    if (window.renderVarianDariForm) window.renderVarianDariForm();
+    // Panel editor kini tepat di bawah segmented di puncak form; geser ke
+    // tampilan terdekat sebagai umpan balik pilihan Multi-Paket.
+    if ((nilai || "") === "paket-harga") {
+      const panel = document.getElementById("panelPaketHarga");
+      if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
+  // Preset Indibiz adalah satu-satunya perlakuan khusus Telkom: ia memasang
+  // tema (logo, palet, visual 5G) beserta isi paketnya. Engine di luar itu
+  // generik untuk semua bisnis; tema bisa dilepas kapan saja dari panel.
+  window.isiPresetPaketIndibiz = function () {
+    const set = (id, v) => {
+      const node = document.getElementById(id);
+      if (node) node.value = v;
+    };
+    set("inpPaketHarga", teksDariPaket(PRESET_PAKET_INDIBIZ));
+    set("inpKetentuan", PRESET_KETENTUAN_INDIBIZ.join("\n"));
+    renderBarisPaket(PRESET_PAKET_INDIBIZ, PRESET_KETENTUAN_INDIBIZ);
+    set("inpBrand", "Indibiz");
+    set("inpProduk", "Internet Cepat Cuan Makin Dahsyat!");
+    set("inpAudiens", "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!");
+    set("inpPaketTema", "indibiz");
+    window.pilihModeTemplate("paket-harga");
+    showToast("Preset Indibiz (Telkom) diterapkan: tema, logo, dan 6 paket terisi. Semua tetap bisa diubah per baris.");
+  };
+
+  window.lepasTemaPaket = function () {
+    const temaEl = document.getElementById("inpPaketTema");
+    if (temaEl) temaEl.value = "";
+    window.perbaruiValidasiTemplatePaket();
+    if (window.renderVarianDariForm) window.renderVarianDariForm();
+    showToast("Tema Indibiz dilepas — isi paket tetap, tampilan kini mengikuti brand dan palet Anda.");
+  };
+
   function bacaInputForm() {
+    // Sumber utama paket/ketentuan adalah baris panel; textarea Mode Teks
+    // menjadi cadangan bila panel belum dibangun (mis. sebelum init).
+    const paketDariBaris = bacaBarisPaket();
+    const ketentuanDariBaris = bacaBarisKetentuan();
     const brandKit = {
       kategori: nilaiInput("inpKategori"),
       cta: nilaiInput("inpCta"),
@@ -169,11 +744,17 @@
       warnaAksen: nilaiInput("inpWarnaAksen"),
       useBrandColors: !!(document.getElementById("inpPakaiWarnaBrand") || {}).checked,
       contohGaya: nilaiInput("inpContohGaya"),
-      larangan: nilaiInput("inpLarangan")
+      larangan: nilaiInput("inpLarangan"),
+      paketHarga: paketDariBaris.length ? paketDariBaris : parsePaketDariTeks(nilaiInput("inpPaketHarga")),
+      ketentuan: ketentuanDariBaris.length ? ketentuanDariBaris : parseKetentuanDariTeks(nilaiInput("inpKetentuan")),
+      templatePoster: nilaiInput("inpTemplatePoster") || "",
+      paketTema: nilaiInput("inpPaketTema") || ""
     };
     return {
       produk: nilaiInput("inpProduk"),
-      harga: nilaiInput("inpHarga"),
+      harga:
+        nilaiInput("inpHarga") ||
+        (brandKit.templatePoster === "paket-harga" ? hargaMulaiDariPaket(brandKit.paketHarga) : ""),
       periode: nilaiInput("inpPeriode"),
       audiens: nilaiInput("inpAudiens"),
       brand: nilaiInput("inpBrand"),
@@ -186,6 +767,10 @@
       useBrandColors: brandKit.useBrandColors,
       contohGaya: brandKit.contohGaya,
       larangan: brandKit.larangan,
+      paketHarga: brandKit.paketHarga,
+      ketentuan: brandKit.ketentuan,
+      templatePoster: brandKit.templatePoster,
+      paketTema: brandKit.paketTema,
       brandKit,
       platform: nilaiInput("inpPlatform") || "Instagram",
       nada: nilaiInput("inpNada") || "Santai & Ramah",
@@ -976,8 +1561,19 @@
   }
 
   function renderVarianPoster(data, directive) {
-    currentVariants = window.PosterEngine.generateVariants(data, 6, directive || null);
+    const semuaVarian = window.PosterEngine.generateVariants(data, 6, directive || null);
+    // Di mode Paket Harga hanya varian paket yang ditawarkan: varian generik
+    // satu-harga akan membuang informasi multi-paket tanpa peringatan.
+    const modePaket = !!(data && data.templatePoster === "paket-harga");
+    const khususPaket = modePaket ? semuaVarian.filter((v) => v.layoutId === "paket-harga") : [];
+    currentVariants = khususPaket.length ? khususPaket : semuaVarian;
     selectedVariantId = currentVariants.length ? currentVariants[0].id : null;
+    const variantCount = document.getElementById("variantCount");
+    if (variantCount) {
+      variantCount.textContent = modePaket
+        ? "1 varian · Paket Harga"
+        : currentVariants.length + " varian";
+    }
     renderGallery(currentVariants);
     renderMainPoster(data, getSelectedVariant() ? getSelectedVariant().spec : null);
     perbaruiGaleriSelection();
@@ -1062,6 +1658,14 @@
     setelNilaiInput("inpWarnaAksen", bk.warnaAksen || data.warnaAksen || "#f87171");
     setelNilaiInput("inpContohGaya", bk.contohGaya || data.contohGaya || "");
     setelNilaiInput("inpLarangan", bk.larangan || data.larangan || "");
+    setelNilaiInput(
+      "inpPaketHarga",
+      teksDariPaket((bk.paketHarga && bk.paketHarga.length ? bk.paketHarga : data.paketHarga) || [])
+    );
+    setelNilaiInput(
+      "inpKetentuan",
+      teksDariKetentuan((bk.ketentuan && bk.ketentuan.length ? bk.ketentuan : data.ketentuan) || [])
+    );
     const pakaiWarna = document.getElementById("inpPakaiWarnaBrand");
     if (pakaiWarna) pakaiWarna.checked = !!(bk.useBrandColors || data.useBrandColors);
     const setSelect = (id, value) => {
@@ -1073,6 +1677,14 @@
     setSelect("inpNada", data.nada);
     setSelect("inpTemplate", data.template);
     setSelect("inpRasio", data.ratio);
+    // Mode template kini segmented control + hidden input, bukan <select>:
+    // nilai ditulis langsung lalu UI panel/segmented diperbarui.
+    const selTemplatePoster = document.getElementById("inpTemplatePoster");
+    if (selTemplatePoster) selTemplatePoster.value = bk.templatePoster || data.templatePoster || "";
+    const selPaketTema = document.getElementById("inpPaketTema");
+    if (selPaketTema) selPaketTema.value = bk.paketTema || data.paketTema || "";
+    if (window.sinkronTeksKeBaris) window.sinkronTeksKeBaris();
+    if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
 
     // Foto produk tidak disimpan di akun: kosongkan agar poster lama tidak
     // tercampur dengan proyek yang dimuat.
@@ -2107,6 +2719,14 @@
   window.ContentScheduler.loadSchedules();
   window.ContentScheduler.renderAllScheduler(hariIni);
 
+  // Baris panel dibangun dari isi awal textarea preset sebelum render pertama,
+  // agar bacaInputForm membaca struktur baris sebagai sumber utama.
+  renderBarisPaket(
+    parsePaketDariTeks(nilaiInput("inpPaketHarga")),
+    parseKetentuanDariTeks(nilaiInput("inpKetentuan"))
+  );
+  if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
+
   const initialData = bacaInputForm();
   renderVarianPoster(initialData);
   const initialCaptions = window.CaptionEngine.generateLocalCaptions(initialData);
@@ -2154,6 +2774,8 @@
     "inpWarnaAksen",
     "inpContohGaya",
     "inpLarangan",
+    "inpPaketHarga",
+    "inpKetentuan",
     "inpPlatform",
     "inpNada",
     "inpRasio",
@@ -2166,6 +2788,41 @@
   });
   const pakaiWarnaEl = document.getElementById("inpPakaiWarnaBrand");
   if (pakaiWarnaEl) pakaiWarnaEl.addEventListener("change", jadwalkanPratinjau);
+
+  // Panel Paket Harga: input baris -> sinkron ke Mode Teks + ringkasan;
+  // input Mode Teks -> bangun ulang baris. Keduanya memicu live preview yang sama.
+  const daftarPaketEl = document.getElementById("daftarPaket");
+  if (daftarPaketEl) {
+    const tanganiBaris = () => {
+      window.sinkronBarisKeTeks();
+      perbaruiRingkasanPaket();
+      jadwalkanPratinjau();
+    };
+    daftarPaketEl.addEventListener("input", tanganiBaris);
+    daftarPaketEl.addEventListener("change", tanganiBaris);
+  }
+  const daftarKetentuanEl = document.getElementById("daftarKetentuan");
+  if (daftarKetentuanEl) {
+    daftarKetentuanEl.addEventListener("input", () => {
+      window.sinkronBarisKeTeks();
+      jadwalkanPratinjau();
+    });
+  }
+  ["inpPaketHarga", "inpKetentuan"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", () => {
+        window.sinkronTeksKeBaris();
+        jadwalkanPratinjau();
+      });
+    }
+  });
+
+  // Logo/visual statis template paket selesai dimuat engine poster: gambar
+  // ulang varian agar aset muncul (render pertama memakai fallback teks).
+  window.addEventListener("ca-static-assets-ready", () => {
+    renderVarianPoster(bacaInputForm());
+  });
 
   // Katalog dan izin AI dimuat ulang setiap sesi akun berubah (masuk/keluar).
   window.addEventListener("content-account-changed", () => {

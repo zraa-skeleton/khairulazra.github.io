@@ -1,4 +1,4 @@
-# Content Automator — Trial Publik v2.22
+# Content Automator - Trial Publik v2.23
 
 Content Automator adalah halaman ujicoba publik untuk membuat poster media
 sosial, caption, design brief, dan antrean konten dari browser. Versi ini
@@ -29,6 +29,7 @@ secret Edge Function di server dan tidak pernah dikirim ke browser.
 | Tes provider teks dan periksa kesiapan provider gambar lewat server | Aktif setelah fungsi `ai-proxy` dideploy |
 | Poster template lokal dan live preview | Aktif |
 | 6 varian poster dengan pemilihan layout otomatis + rotasi anti-berulang | Aktif |
+| Template khusus **Paket Harga Indibiz** (grid multi-paket, logo + visual 5G 3D, ketentuan & kotak Hubungi Kami; preset 50–300 Mbps bisa diedit) | Aktif bila dipilih di Studio |
 | Rasio Feed 4:5 (1080×1350) dan Story/Reels 9:16 (1080×1920) | Aktif |
 | Foto produk lokal opsional dengan crop pintar, duotone, dan kartu Polaroid | Aktif |
 | Brand Kit lanjutan untuk prompt dan demo | Aktif |
@@ -153,7 +154,7 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `assets/js/config.js` | Versi aplikasi, palet bawaan, jadwal contoh, kunci `localStorage`, dan tautan masukan |
 | `assets/js/color-utils.js` | Ekstraksi warna dominan dari logo/foto dan validasi/perbaikan kontras palet |
 | `assets/js/layout-director.js` | Pemilihan layout otomatis berbasis isi brief + anti-berulang |
-| `assets/js/poster-engine.js` | Engine poster lokal: 13 layout template, rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
+| `assets/js/poster-engine.js` | Engine poster lokal: 14 layout template (termasuk Paket Harga Indibiz dengan aset logo/5G statis), rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
 | `assets/js/caption-engine.js` | Caption dan hashtag template lokal per platform, nada, brand, kota, CTA, dan kontak |
 | `assets/js/ai-provider.js` | Mode global, katalog provider AI sistem, pilihan provider aktif per akun, prompt builder Brand Kit, panggilan teks/gambar lewat Edge Function, validasi JSON, dan keamanan pesan error |
 | `assets/js/webllm-engine.js` | WebLLM bawaan: deteksi WebGPU, lazy-load model, caption + direktur desain tervalidasi |
@@ -178,7 +179,7 @@ tidak boleh dianggap sebagai fitur trial yang siap pakai. Integrasi publik
 v2.22 memakai Edge Function Supabase `ai-proxy` (di `supabase/functions/`) atau
 model lokal WebLLM; tidak ada endpoint webhook pemilik yang terekspos.
 
-## Batasan Trial Publik v2.22
+## Batasan Trial Publik v2.23
 
 - Poster tersedia dalam rasio Feed 4:5 (1080×1350) dan Story/Reels 9:16
   (1080×1920). Rasio 9:16 menyusun desain 4:5 di atas latar blur yang sama
@@ -367,7 +368,29 @@ Dokumen pendukung: [`PRIVACY.md`](PRIVACY.md),
   Pesan model gated kini menyertakan tautan model dan status auto/manual.
   Probe Hugging Face tidak lagi menolak akun yang sudah disetujui lisensi model
   gated; inference mini menjadi bukti aksesnya.
-- **v2.22 — Hugging Face: error dibedakan + probe berizin + saran fallback:**
+- **v2.23 - Template Paket Harga universal + tema Indibiz:** layout baru
+  `paket-harga` yang generik untuk semua bisnis (grid kartu paket, blok
+  Ketentuan, dan kotak Hubungi Kami dari kontak Brand Kit; palet terang
+  mengikuti palet/Brand Kit pengguna dan visual memakai foto pengguna atau
+  monogram brand). Perlakuan khusus Telkom — header logo
+  Danantara/Indibiz/Telkom (crop transparan di `assets/img/`), visual statis
+  5G 3D, dan preset flyer 50–300 Mbps — hanya aktif lewat tombol “Muat
+  Preset Indibiz (Telkom)” (`data.paketTema`) dan bisa dilepas kapan saja
+  dari chip tema di panel. Bila template ini dipilih, field Harga tunggal
+  boleh kosong dan caption memakai harga termurah. Pengeditan paket
+  dilakukan lewat panel baris khusus (segmented control Mode Harga:
+  Harga Tunggal/Multi-Paket di puncak form dengan panel paket tepat di
+  bawahnya, satu baris per paket dengan tambah/hapus dan validasi inline;
+  nilai utama teks bebas (angka atau nama), satuan dan periode harga per
+  paket (`/bulan`, `/pcs`, `/sesi`, atau kosong) dapat diatur per paket
+  untuk semua jenis usaha, dengan mata uang bawaan Rp yang juga bisa
+  diubah; textarea tetap tersedia sebagai Mode Teks (Lanjutan) format
+  `Label | Nilai Satuan | Harga Periode | Catatan` yang tersinkron dua
+  arah (format lama 3 segmen tetap diterima), dan galeri di mode ini
+  hanya menampilkan varian Paket Harga.
+  Paket/ketentuan ikut tersimpan di Brand Kit akun (`brand_kits.data`);
+  seed siap jalan ada di `supabase/seed-brandkit-indibiz.sql`.
+- **v2.22 - Hugging Face: error dibedakan + probe berizin + saran fallback:**
   pesan error Hugging Face kini membedakan token tidak valid/kedaluwarsa,
   model gated, dan token tanpa izin inference. Periksa Kesiapan Image untuk
   HF memvalidasi token (`whoami-v2`), memeriksa status gated repo, lalu

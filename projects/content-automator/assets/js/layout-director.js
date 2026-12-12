@@ -12,6 +12,10 @@
     };
   }
 
+  function isPaketMode(data) {
+    return !!(data && data.templatePoster === "paket-harga");
+  }
+
   function scoreLayout(data, layout, recentIds) {
     const d = data || {};
     const traits = layoutTraits(layout.id);
@@ -78,13 +82,23 @@
       if (layout.id === "split") score -= 1.5;
     }
     if (!harga && layout.id === "kartu-bawah") score -= 1;
-    if (recentIds && recentIds.includes(layout.id)) score -= 8;
+    // Template khusus Paket Harga: teratas saat dipilih pengguna, dan tidak
+    // kena penalti "baru dipakai" (poster paket memang sengaja berulang).
+    if (layout.id === "paket-harga") {
+      if (isPaketMode(d)) {
+        score += 14;
+        reasons.push("template Paket Harga Indibiz dipilih — grid multi-paket ditampilkan");
+      } else {
+        score -= 8;
+      }
+    }
+    if (recentIds && recentIds.includes(layout.id) && !(layout.id === "paket-harga" && isPaketMode(d))) score -= 8;
 
     return { layout, score, reasons };
   }
 
   function rankLayouts(data, layouts, recentIds) {
-    const list = (layouts || []).filter((l) => !l.aiOnly);
+    const list = (layouts || []).filter((l) => !l.aiOnly && (l.id !== "paket-harga" || isPaketMode(data)));
     return list
       .map((layout) => scoreLayout(data, layout, recentIds || []))
       .sort((a, b) => b.score - a.score);
@@ -114,6 +128,7 @@
     layoutTraits,
     scoreLayout,
     rankLayouts,
-    chooseLayouts
+    chooseLayouts,
+    isPaketMode
   };
 })();

@@ -35,11 +35,11 @@
     SUPABASE_URL: "https://vwuofdphlgyjbscrwtrl.supabase.co",
     SUPABASE_ANON_KEY: "sb_publishable_mB-V8Hd4ko8hU4F0KB9aIw_aGujlK8A",
     AI_PROXY_FUNCTION: "ai-proxy",
-    APP_VERSION: "Trial Publik v2.22",
+    APP_VERSION: "Trial Publik v2.23",
     // Tautan masukan penguji. Ganti baris ini dengan URL Google Form Anda
     // bila sudah dibuat; untuk sekarang mengarah ke email pemilik.
     FEEDBACK_URL:
-      "mailto:khairulazra469@gmail.com?subject=Masukan%20Content%20Automator%20v2.22&body=Halo%2C%20saya%20sudah%20mencoba%20Content%20Automator.%20Masukan%20saya%3A%0A%0A",
+      "mailto:khairulazra469@gmail.com?subject=Masukan%20Content%20Automator%20v2.23&body=Halo%2C%20saya%20sudah%20mencoba%20Content%20Automator.%20Masukan%20saya%3A%0A%0A",
 
     POSTER_THEMES: {
       "telkom-red": {

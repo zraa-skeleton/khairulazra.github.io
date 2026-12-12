@@ -2319,6 +2319,269 @@ button:disabled {
   text-decoration: underline;
 }
 
+/* --- Template Paket Harga: segmented control + panel baris --- */
+.form-label-text {
+  font-size: 0.83rem;
+  letter-spacing: 0.01em;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.segmented {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.segmented-btn {
+  flex: 1 1 0;
+  padding: 0.55rem 0.8rem;
+  background: var(--bg-panel);
+  color: var(--text-soft);
+  border: 0;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented-btn + .segmented-btn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.segmented-btn.is-selected {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.segmented-btn.is-selected::before {
+  content: "✓ ";
+  font-weight: 800;
+}
+
+.segmented-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.field-nonaktif {
+  opacity: 0.5;
+}
+
+.paket-panel {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 0.9rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.paket-panel[hidden] {
+  display: none;
+}
+
+.paket-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 0.9rem;
+  flex-wrap: wrap;
+}
+
+.paket-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.paket-row {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.6rem;
+  background: var(--input-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.paket-row-invalid {
+  border-color: var(--danger);
+}
+
+.paket-row-main {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.paket-row-num,
+.ketentuan-num {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  min-width: 1.3rem;
+  text-align: center;
+  flex: 0 0 auto;
+  order: 0;
+}
+
+.paket-input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-main);
+  padding: 0.42rem 0.5rem;
+  font-size: 0.84rem;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.paket-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* Kolom form sempit: urutan visual dibuat ulang agar baris utama selalu
+   "nomor · kecepatan · satuan · hapus" lalu "label · harga" di baris kedua,
+   tidak pecah di tengah kelompok secara acak. */
+.paket-label {
+  flex: 1 1 100%;
+  order: 4;
+}
+
+.paket-nilai {
+  flex: 0 1 6rem;
+  width: 6rem;
+  text-align: center;
+  order: 1;
+}
+
+.paket-satuan {
+  flex: 0 1 4.8rem;
+  width: 4.8rem;
+  order: 2;
+  text-align: center;
+}
+
+.paket-tema-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 0.4rem 0.7rem;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.paket-tema-chip[hidden] {
+  display: none;
+}
+
+.paket-harga-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1 1 100%;
+  min-width: 0;
+  order: 5;
+}
+
+.paket-matauang {
+  flex: 0 0 3.4rem;
+  width: 3.4rem;
+  text-align: center;
+}
+
+.paket-periode {
+  flex: 0 0 5.4rem;
+  width: 5.4rem;
+}
+
+.paket-harga-wrap > span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.paket-harga {
+  flex: 1 1 auto;
+}
+
+.paket-hapus {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--danger-bright);
+  padding: 0.45rem 0.55rem;
+  order: 3;
+}
+
+.paket-hapus svg {
+  width: 15px;
+  height: 15px;
+}
+
+.paket-row-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-left: 1.7rem;
+}
+
+.paket-row-note .paket-input {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.ketentuan-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.ketentuan-input {
+  flex: 1 1 auto;
+}
+
+.paket-add-btn {
+  align-self: flex-start;
+}
+
+.paket-subhead {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin-top: 0.3rem;
+}
+
+.paket-validasi {
+  color: var(--danger-bright);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.paket-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+.paket-mode-teks {
+  margin-bottom: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-page {
     animation: none;

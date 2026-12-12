@@ -16,6 +16,60 @@
   const BODY_FONT = "'Inter', 'Segoe UI', sans-serif";
   const RECENT_KEY = cfg.STORAGE_RECENT_LAYOUTS_KEY || "ca_recent_layouts_v1";
 
+  // Aset statis tema Indibiz pada template Paket Harga (logo crop + visual 5G 3D);
+  // hanya dimuat/digambar bila data.paketTema === "indibiz".
+  // Dimuat sekali secara async; render sinkron memakai yang sudah siap dan
+  // layout menggambar fallback teks/busur bila aset belum/tidak tersedia.
+  // Ketika semua aset selesai (berhasil/gagal), event berikut memicu app.js
+  // me-render ulang varian agar logo muncul tanpa perlu interaksi.
+  const STATIC_ASSETS = {
+    danantara: "assets/img/logo-danantara.png",
+    indibizLogo: "assets/img/logo-indibiz.png",
+    telkom: "assets/img/logo-telkom.png",
+    g5: "assets/img/indibiz-5g-3d.png"
+  };
+  const assetCache = {};
+  let assetSettledCount = 0;
+  let assetReadySent = false;
+
+  function getStaticAsset(key) {
+    if (!STATIC_ASSETS[key]) return null;
+    let entry = assetCache[key];
+    if (!entry) {
+      entry = assetCache[key] = { img: null, settled: false };
+      if (typeof Image !== "undefined") {
+        const img = new Image();
+        entry.img = img;
+        const selesai = () => {
+          if (entry.settled) return;
+          entry.settled = true;
+          assetSettledCount += 1;
+          if (assetSettledCount >= Object.keys(STATIC_ASSETS).length && !assetReadySent) {
+            assetReadySent = true;
+            try {
+              window.dispatchEvent(new Event("ca-static-assets-ready"));
+            } catch (_) {}
+          }
+        };
+        img.onload = selesai;
+        img.onerror = selesai;
+        img.src = STATIC_ASSETS[key];
+      }
+    }
+    const img = entry.img;
+    return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  // Gambar image utuh (contain, proporsional) di tengah kotak; false bila belum siap.
+  function drawStaticContain(ctx, img, x, y, w, h) {
+    if (!img || !img.naturalWidth) return false;
+    const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    return true;
+  }
+
   // Palet poster bersifat independen dari tema UI (dark/light halaman).
   const PALETTES = [
     {
@@ -53,13 +107,24 @@
       bgTop: "#ffffff", bgMid: "#f5efe6", bgBottom: "#e7e2d9", accent: "#111827", accent2: "#57534e", onAccent: "#ffffff",
       badgeBg: "#111827", badgeText: "#ffffff", cardBg: "rgba(255, 255, 255, 0.85)",
       text: "#171717", sub: "#44403c", muted: "#78716c", pillBg: "rgba(23, 23, 23, 0.08)", pillText: "#171717"
+    },
+    {
+      // Palet terang template Paket Harga generik (latar putih-biru pucat,
+      // kartu putih, header kartu biru->toska). Id lama "indibiz" dipertahankan
+      // agar spesifikasi varian/proyek tersimpan tetap valid; tema Indibiz
+      // kini hanya dipilih lewat preset (data.paketTema), bukan bawaan engine.
+      id: "indibiz", name: "Terang Bisnis", badgeLabel: "PAKET TERBAIK",
+      bgTop: "#f2f9ff", bgMid: "#ffffff", bgBottom: "#ddeefb", accent: "#0090da", accent2: "#00a98f", onAccent: "#ffffff",
+      badgeBg: "#0072bc", badgeText: "#ffffff", cardBg: "rgba(255, 255, 255, 0.94)",
+      text: "#07293d", sub: "#2c4f68", muted: "#6d8aa0", pillBg: "rgba(0, 114, 188, 0.10)", pillText: "#0072bc"
     }
   ];
 
   const TEMPLATE_TO_PALETTE = {
     "telkom-red": "crimson",
     "cyber-blue": "slate",
-    "emerald-clean": "emerald"
+    "emerald-clean": "emerald",
+    "indibiz": "indibiz"
   };
 
   const LAYOUTS = [
@@ -76,6 +141,7 @@
     { id: "duotone", name: "Foto Duotone Berani", photo: true },
     { id: "polaroid", name: "Kartu Foto Polaroid", photo: true },
     { id: "brutalis", name: "Neo-Brutalism" },
+    { id: "paket-harga", name: "Paket Harga" },
     { id: "ai-visual", name: "AI Visual + Teks Akurat", photo: true, aiOnly: true },
     { id: "ai-penuh", name: "AI Penuh (Eksperimental)", photo: true, aiOnly: true }
   ];
@@ -108,12 +174,40 @@
     return palette;
   }
 
+  // Palet terang generik untuk mode Paket Harga umum: fondasi terang yang
+  // sama, aksennya diambil dari warna brand kustom (bila dipilih pengguna)
+  // atau palet awal poster, lalu digelapkan secukupnya agar teks putih pada
+  // header kartu tetap terbaca (rasio >= 3.2:1 untuk teks besar tebal).
+  function genericPaketPalette(data) {
+    const d = data || {};
+    const base = PALETTES.find((p) => p.id === "indibiz") || PALETTES[0];
+    const pakaiCustom = d.useBrandColors || d.paletteId === "brand-custom";
+    const custom = pakaiCustom ? customBrandPalette(d) : null;
+    const sel = PALETTES.find((p) => p.id === (TEMPLATE_TO_PALETTE[d.template || ""] || "crimson")) || PALETTES[0];
+    const utils = window.ContentColorUtils || {};
+    const gelapkan = (hex) => {
+      if (utils.adjustForContrast && isHexColor(hex)) return utils.adjustForContrast(hex, "#FFFFFF", 3.2);
+      return hex;
+    };
+    const accent = gelapkan(custom ? custom.accent : sel.badgeBg);
+    const pal = Object.assign({}, base, {
+      id: "paket-terang",
+      name: "Terang Bisnis",
+      accent,
+      accent2: gelapkan(custom ? custom.bgTop : sel.accent),
+      badgeBg: accent
+    });
+    return utils.ensurePaletteContrast ? utils.ensurePaletteContrast(pal) : pal;
+  }
+
   function getPalette(id, data) {
     if (id === "brand-custom") return customBrandPalette(data || {}) || PALETTES[0];
+    if (id === "paket-terang") return genericPaketPalette(data || {});
     return PALETTES.find((p) => p.id === id) || PALETTES[0];
   }
 
   function preferredPaletteId(data) {
+    if (isPaketMode(data)) return isTemaIndibiz(data) ? "indibiz" : "paket-terang";
     if (data && data.paletteId === "brand-custom" && customBrandPalette(data)) return "brand-custom";
     if (data && data.useBrandColors && customBrandPalette(data)) return "brand-custom";
     if (data && data.paletteId && getPalette(data.paletteId, data)) return data.paletteId;
@@ -473,6 +567,282 @@
     return drawTextBlock(ctx, `${audienceText(data)}`, x, afterTitle + 34, maxW, {
       size: audSize, minSize: 21, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 3
     });
+  }
+
+  /* ---------------- Paket harga (multi-paket) ---------------- */
+
+  function isPaketMode(data) {
+    return !!(data && data.templatePoster === "paket-harga");
+  }
+
+  // Perlakuan khusus Telkom hanya aktif bila preset Indibiz diterapkan
+  // (data.paketTema === "indibiz"); engine selebihnya generik untuk semua brand.
+  function isTemaIndibiz(data) {
+    return !!(data && data.paketTema === "indibiz");
+  }
+
+  function normalizePeriodePoster(raw) {
+    const teks = String(raw || "").trim();
+    if (!teks) return "";
+    return teks.startsWith("/") ? teks : "/" + teks.replace(/^\//, "");
+  }
+
+  // Normalisasi daftar paket dari app.js (objek) maupun data tersimpan lama
+  // (string "50 Mbps | 320.000 | catatan") menjadi bentuk gambar yang seragam.
+  function normalizePaket(data) {
+    const raw = (data && (data.paketHarga || data.pakets)) || [];
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item) => {
+        let o = item && typeof item === "object" ? item : null;
+        if (!o && typeof item === "string") {
+          const parts = item.split("|").map((s) => s.trim());
+          o = { kecepatan: parts[0] || "", harga: parts[1] || "", catatan: parts.slice(2).join(" | ") };
+        }
+        if (!o) return null;
+        let nilai = String(o.nilai || o.kecepatan || o.speed || "").trim();
+        let satuan = String(o.satuan || "").trim();
+        const m = nilai.match(/^(.*?)\s*(\d+(?:[.,]\d+)?)\s*([A-Za-z][A-Za-z0-9 /-]*)?$/i);
+        if (m && m[2]) {
+          if (!satuan && m[3]) satuan = (m[3] || "").trim();
+          nilai = m[2];
+          if (!o.label && m[1]) o = Object.assign({}, o, { label: m[1] });
+        }
+        // Harga, mata uang, dan periode adalah data per paket — bukan konstanta
+        // "/bulan". Sufiks lama pada teks harga ("45.000/pcs") tetap diterima;
+        // paket internet lama tanpa periode disimpulkan "/bulan" dari satuan.
+        let hargaMentah = String(o.harga || "").trim();
+        let periode = normalizePeriodePoster(o.periode);
+        let mataUang = String(o.mataUang || "").trim();
+        if (!periode) {
+          const suf = hargaMentah.match(/\s*(?:\/|per\s+)([A-Za-z][A-Za-z0-9_-]*)\s*$/i);
+          if (suf && /\d/.test(hargaMentah)) {
+            periode = "/" + suf[1];
+            hargaMentah = hargaMentah.slice(0, suf.index).trim();
+          }
+        }
+        if (!mataUang) {
+          const pre = hargaMentah.match(/^([A-Za-z$]{1,3})\s*(?=\d)/);
+          if (pre) {
+            mataUang = pre[1];
+            hargaMentah = hargaMentah.slice(pre[0].length).trim();
+          } else {
+            mataUang = "Rp";
+          }
+        }
+        const harga = hargaMentah.replace(/\s+/g, " ");
+        if (!periode && /^(mbps|gbps|kbps)$/i.test(satuan)) periode = "/bulan";
+        const catatanRaw = Array.isArray(o.catatan) ? o.catatan.join("\n") : String(o.catatan || "");
+        const catatanLines = catatanRaw
+          .split(/\n|•/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return {
+          label: String(o.label || "Paket").trim(),
+          nilai,
+          kecepatan: nilai,
+          satuan,
+          harga,
+          mataUang,
+          periode,
+          catatanLines
+        };
+      })
+      .filter((p) => p && (p.nilai || p.harga));
+  }
+
+  function normalizeKetentuan(data) {
+    const raw = data && (data.ketentuan != null ? data.ketentuan : data.ketentuanItems);
+    if (Array.isArray(raw)) return raw.map((s) => String(s || "").trim()).filter(Boolean);
+    return String(raw || "")
+      .split("\n")
+      .map((s) => s.replace(/^\s*\d+[.)]\s*/, "").trim())
+      .filter(Boolean);
+  }
+
+  function hexAlpha(hex, alpha) {
+    return /^#[0-9a-fA-F]{6}$/.test(String(hex || "")) ? hex + alpha : "rgba(0, 144, 218, 0.35)";
+  }
+
+  function drawPaketCard(ctx, paket, pal, x, y, w, h) {
+    ctx.save();
+    ctx.shadowColor = "rgba(7, 41, 61, 0.18)";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 10;
+    roundRectPath(ctx, x, y, w, h, 20);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, x, y, w, h, 20);
+    ctx.stroke();
+    ctx.restore();
+
+    const f = Math.max(0.78, Math.min(1.05, h / 262));
+    const headH = Math.round(46 * f);
+    // Header kartu: gradasi biru -> toska, hanya sudut atas.
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, 20);
+    ctx.clip();
+    const hg = ctx.createLinearGradient(x, y, x + w, y);
+    hg.addColorStop(0, pal.accent);
+    hg.addColorStop(1, pal.accent2);
+    ctx.fillStyle = hg;
+    ctx.fillRect(x, y, w, headH);
+    ctx.restore();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    const labelSize = fitFont(ctx, paket.label.toUpperCase(), w - 24, Math.round(24 * f), 14, "700", BODY_FONT);
+    setFont(ctx, "700", labelSize, BODY_FONT);
+    ctx.fillText(paket.label.toUpperCase(), x + w / 2, y + headH / 2 + labelSize * 0.36);
+
+    // Nilai utama besar + satuan, digambar sebagai satu kelompok terpusat.
+    // Nilai bersifat bebas (angka+satuan, teks seperti "Reguler", atau kosong
+    // bila paket hanya berupa nama + harga); ukurannya di-fit ke lebar kartu.
+    const nilaiTeks = String(paket.nilai || paket.kecepatan || "").trim();
+    const satuanTeks = String(paket.satuan || "").trim();
+    let hargaBase;
+    if (nilaiTeks) {
+      const numSize = fitFont(ctx, nilaiTeks, w - 40, Math.round(58 * f), 24, "800", HEAD_FONT);
+      setFont(ctx, "800", numSize, HEAD_FONT);
+      const numW = ctx.measureText(nilaiTeks).width;
+      setFont(ctx, "700", Math.round(27 * f), BODY_FONT);
+      const satW = satuanTeks ? ctx.measureText(satuanTeks).width : 0;
+      let cursorX = x + (w - (numW + satW + (satW ? 10 : 0))) / 2;
+      const speedBase = y + headH + Math.round(60 * f);
+      ctx.textAlign = "left";
+      ctx.fillStyle = pal.text;
+      setFont(ctx, "800", numSize, HEAD_FONT);
+      ctx.fillText(nilaiTeks, cursorX, speedBase);
+      if (satW) {
+        cursorX += numW + 10;
+        ctx.fillStyle = pal.accent;
+        setFont(ctx, "700", Math.round(27 * f), BODY_FONT);
+        ctx.fillText(satuanTeks, cursorX, speedBase);
+      }
+      hargaBase = speedBase + Math.round(42 * f);
+    } else {
+      hargaBase = y + headH + Math.round(86 * f);
+    }
+
+    // Harga: mata uang kecil + angka besar + periode per paket (boleh kosong).
+    const rpText = String(paket.mataUang || "Rp").trim() || "Rp";
+    const perText = String(paket.periode || "").trim();
+    setFont(ctx, "700", Math.round(22 * f), BODY_FONT);
+    const rpW = ctx.measureText(rpText).width;
+    setFont(ctx, "600", Math.round(19 * f), BODY_FONT);
+    const perW = perText ? ctx.measureText(perText).width : 0;
+    const hargaSize = fitFont(
+      ctx,
+      paket.harga || "Hubungi Kami",
+      Math.max(60, w - 40 - rpW - perW - 10),
+      Math.round(42 * f),
+      22,
+      "800",
+      HEAD_FONT
+    );
+    setFont(ctx, "800", hargaSize, HEAD_FONT);
+    const hargaW = ctx.measureText(paket.harga || "Hubungi Kami").width;
+    let hx = x + (w - (rpW + hargaW + perW + (perText ? 10 : 5))) / 2;
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "700", Math.round(22 * f), BODY_FONT);
+    ctx.fillText(rpText, hx, hargaBase - hargaSize * 0.42);
+    hx += rpW + 5;
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "800", hargaSize, HEAD_FONT);
+    ctx.fillText(paket.harga || "Hubungi Kami", hx, hargaBase);
+    if (perText) {
+      hx += hargaW + 5;
+      ctx.fillStyle = pal.muted;
+      setFont(ctx, "600", Math.round(19 * f), BODY_FONT);
+      ctx.fillText(perText, hx, hargaBase);
+    }
+
+    const divY = hargaBase + Math.round(16 * f);
+    const dg = ctx.createLinearGradient(x + 18, divY, x + w - 18, divY);
+    dg.addColorStop(0, hexAlpha(pal.accent, "00"));
+    dg.addColorStop(0.5, hexAlpha(pal.accent, "8C"));
+    dg.addColorStop(1, hexAlpha(pal.accent2, "00"));
+    ctx.fillStyle = dg;
+    ctx.fillRect(x + 18, divY, w - 36, 2.5);
+
+    // Catatan per paket sebagai poin-poin kecil. Ritme kartu dibuat rapat
+    // agar dua poin catatan muat dalam tinggi kartu baris ganda (262-268px).
+    let cy = divY + Math.round(24 * f);
+    const noteSize = Math.max(14, Math.round(16 * f));
+    paket.catatanLines.slice(0, 3).forEach((line) => {
+      if (cy > y + h - 10) return;
+      cy = drawTextBlock(ctx, "• " + line, x + 14, cy, w - 26, {
+        size: noteSize, minSize: 13, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.22, maxLines: 2, align: "left"
+      }) + Math.round(4 * f);
+    });
+    ctx.textAlign = "left";
+  }
+
+  function drawKetentuanBlock(ctx, data, pal, x, y, w, h) {
+    const items = normalizeKetentuan(data);
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.text;
+    setFont(ctx, "800", 28, HEAD_FONT);
+    ctx.fillText("Ketentuan:", x, y + 28);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(x, y + 38, 64, 4);
+    // Blok selebar penuh memakai dua kolom agar semua poin muat vertikal;
+    // blok sempit di samping grid tetap satu kolom seperti flyer acuan.
+    const ketCols = w >= 700 ? 2 : 1;
+    const colGap = 28;
+    const colW = (w - (ketCols - 1) * colGap) / ketCols;
+    const perCol = Math.max(1, Math.ceil(items.length / ketCols));
+    let endY = y + 48;
+    for (let c = 0; c < ketCols; c++) {
+      const colX = x + c * (colW + colGap);
+      let cy = y + 48;
+      items.slice(c * perCol, (c + 1) * perCol).forEach((item, j) => {
+        const i = c * perCol + j;
+        if (cy > y + h - 22) return;
+        setFont(ctx, "700", 19, BODY_FONT);
+        ctx.fillStyle = pal.accent;
+        ctx.fillText(String(i + 1) + ".", colX, cy + 19);
+        cy = drawTextBlock(ctx, item, colX + 34, cy + 19, colW - 40, {
+          size: 19, minSize: 15, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.28, maxLines: 3, align: "left"
+        }) + 9;
+      });
+      endY = Math.max(endY, cy);
+    }
+    ctx.textAlign = "left";
+    return endY;
+  }
+
+  function drawHubungiBox(ctx, data, pal, x, y, w, h) {
+    ctx.save();
+    ctx.shadowColor = "rgba(7, 41, 61, 0.14)";
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 8;
+    roundRectPath(ctx, x, y, w, h, 18);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    roundRectPath(ctx, x, y, w, h, 18);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = pal.text;
+    setFont(ctx, "800", 29, HEAD_FONT);
+    ctx.textAlign = "left";
+    ctx.fillText("Hubungi Kami:", x + 24, y + 42);
+    const kontak = String((data && (data.kontak || (data.brandKit && data.brandKit.kontak))) || "").trim();
+    if (kontak) {
+      drawTextBlock(ctx, kontak, x + 24, y + 80, w - 48, {
+        size: 25, minSize: 18, weight: "700", color: pal.accent, family: BODY_FONT, lineHeight: 1.3, maxLines: 2, align: "left"
+      });
+    }
+    ctx.textAlign = "left";
   }
 
   /* ---------------- Layouts ---------------- */
@@ -1041,6 +1411,265 @@
       ctx.fillText(footerText(data), 70, 1245);
     },
 
+    "paket-harga"(ctx, data, pal) {
+      gradientBg(ctx, pal, false);
+      const margin = 48;
+      const contentW = W - margin * 2;
+
+      // Header: tema Indibiz menggambar logo Danantara/Indibiz/Telkom seperti
+      // flyer acuan; mode generik menggambar brand pengguna sendiri.
+      const temaIndibiz = isTemaIndibiz(data);
+      const logoY = 30;
+      const logoH = 66;
+      if (temaIndibiz) {
+        let drewLogo = drawStaticContain(ctx, getStaticAsset("danantara"), margin, logoY, 210, logoH);
+        if (!drewLogo) {
+          ctx.fillStyle = pal.text;
+          ctx.textAlign = "left";
+          setFont(ctx, "800", 27, HEAD_FONT);
+          ctx.fillText("Danantara", margin, logoY + 30);
+          setFont(ctx, "600", 19, BODY_FONT);
+          ctx.fillText("Indonesia", margin, logoY + 56);
+        }
+        drewLogo = drawStaticContain(ctx, getStaticAsset("indibizLogo"), margin + 292, logoY - 4, 400, logoH + 8);
+        if (!drewLogo) {
+          ctx.fillStyle = pal.accent;
+          ctx.textAlign = "center";
+          setFont(ctx, "800", 46, HEAD_FONT);
+          ctx.fillText("indibiz", W / 2, logoY + 48);
+        }
+        drewLogo = drawStaticContain(ctx, getStaticAsset("telkom"), W - margin - 200, logoY, 200, logoH);
+        if (!drewLogo) {
+          ctx.fillStyle = "#e4002b";
+          ctx.textAlign = "right";
+          setFont(ctx, "800", 27, HEAD_FONT);
+          ctx.fillText("Telkom", W - margin, logoY + 30);
+          ctx.fillStyle = pal.text;
+          setFont(ctx, "600", 19, BODY_FONT);
+          ctx.fillText("Indonesia", W - margin, logoY + 56);
+        }
+      } else {
+        const brandTeks = String(data.brand || "").trim();
+        const inisial = brandTeks
+          ? brandTeks.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase()
+          : "?";
+        ctx.save();
+        const mg = ctx.createLinearGradient(margin, logoY, margin + 56, logoY + 56);
+        mg.addColorStop(0, pal.accent);
+        mg.addColorStop(1, pal.accent2);
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(margin + 28, logoY + 28, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        setFont(ctx, "800", 25, HEAD_FONT);
+        ctx.fillText(inisial, margin + 28, logoY + 37);
+        ctx.restore();
+        ctx.textAlign = "left";
+        ctx.fillStyle = pal.text;
+        const brandSize = fitFont(ctx, brandTeks || "Merek Anda", 540, 34, 20, "800", HEAD_FONT);
+        setFont(ctx, "800", brandSize, HEAD_FONT);
+        ctx.fillText(brandTeks || "Merek Anda", margin + 72, logoY + 37);
+        const brandSub = [String(data.kota || "").trim(), String(data.periode || "").trim()].filter(Boolean).join(" · ");
+        if (brandSub) {
+          ctx.fillStyle = pal.muted;
+          setFont(ctx, "600", 19, BODY_FONT);
+          ctx.fillText(brandSub, margin + 72, logoY + 63);
+        }
+      }
+      ctx.textAlign = "left";
+      ctx.fillStyle = accentGradient(ctx, margin, 112, contentW, pal);
+      ctx.fillRect(margin, 110, contentW, 4);
+
+      // Visual kanan headline: tema Indibiz memakai aset 5G 3D; mode generik
+      // memakai foto pengguna bila ada, selain itu monogram brand abstrak.
+      const g5Box = { x: 756, y: 118, w: 278, h: 214 };
+      let drewVisual = false;
+      if (temaIndibiz) {
+        drewVisual = drawStaticContain(ctx, getStaticAsset("g5"), g5Box.x, g5Box.y, g5Box.w, g5Box.h);
+      } else if (data.photoSource) {
+        ctx.save();
+        roundRectPath(ctx, g5Box.x, g5Box.y, g5Box.w, g5Box.h, 24);
+        ctx.clip();
+        drewVisual = drawPhotoCover(ctx, data.photoSource, g5Box.x, g5Box.y, g5Box.w, g5Box.h, null, 0.35);
+        ctx.restore();
+        if (drewVisual) {
+          ctx.save();
+          ctx.strokeStyle = accentGradient(ctx, g5Box.x, g5Box.y, g5Box.w, pal);
+          ctx.lineWidth = 4;
+          roundRectPath(ctx, g5Box.x, g5Box.y, g5Box.w, g5Box.h, 24);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      if (!drewVisual) {
+        const ccx = g5Box.x + g5Box.w / 2;
+        const ccy = g5Box.y + g5Box.h / 2;
+        ctx.save();
+        if (temaIndibiz) {
+          const baseY = g5Box.y + g5Box.h - 42;
+          ctx.strokeStyle = pal.accent;
+          ctx.lineWidth = 13;
+          ctx.lineCap = "round";
+          [38, 68, 98].forEach((r) => {
+            ctx.beginPath();
+            ctx.arc(ccx, baseY, r, Math.PI * 1.14, Math.PI * 1.86);
+            ctx.stroke();
+          });
+          ctx.fillStyle = pal.accent2;
+          ctx.beginPath();
+          ctx.arc(ccx, baseY, 13, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const brandTeks = String(data.brand || "").trim();
+          const inisial = brandTeks
+            ? brandTeks.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase()
+            : "?";
+          const glow = ctx.createRadialGradient(ccx, ccy, 10, ccx, ccy, 110);
+          glow.addColorStop(0, pal.accent2);
+          glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(ccx, ccy, 110, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          const mg = ctx.createLinearGradient(ccx - 62, ccy - 62, ccx + 62, ccy + 62);
+          mg.addColorStop(0, pal.accent);
+          mg.addColorStop(1, pal.accent2);
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(ccx, ccy, 62, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          setFont(ctx, "800", 44, HEAD_FONT);
+          ctx.fillText(inisial, ccx, ccy + 16);
+          ctx.fillStyle = pal.accent2;
+          ctx.beginPath();
+          ctx.arc(ccx - 92, ccy - 58, 9, 0, Math.PI * 2);
+          ctx.arc(ccx + 98, ccy + 44, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.textAlign = "left";
+      }
+
+      // Headline besar ber-outline putih (ciri flyer acuan).
+      const headlineRaw = String(
+        data.paketHeadline || data.produk || (temaIndibiz ? "Internet Cepat\nCuan Makin Dahsyat!" : "Daftar Paket Kami")
+      ).trim();
+      let hlSize = 84;
+      let hlLines = [];
+      while (hlSize >= 42) {
+        ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
+        hlLines = headlineRaw.indexOf("\n") >= 0 ? headlineRaw.split("\n").filter(Boolean) : wrapText(ctx, headlineRaw, 690);
+        if (hlLines.every((l) => ctx.measureText(l).width <= 690)) break;
+        hlSize -= 4;
+      }
+      let hy = 202;
+      hlLines.slice(0, 3).forEach((line) => {
+        ctx.save();
+        ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+        ctx.lineWidth = 15;
+        ctx.strokeText(line, 70, hy);
+        ctx.fillStyle = pal.text;
+        ctx.fillText(line, 70, hy);
+        ctx.restore();
+        hy += Math.round(hlSize * 1.1);
+      });
+
+      const subRaw =
+        String(data.paketSubheadline || data.audiens || "").trim() ||
+        (temaIndibiz ? "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!" : "");
+      const afterSub = subRaw
+        ? drawTextBlock(ctx, subRaw, 74, hy + 6, 680, {
+            size: 31, minSize: 22, weight: "600", color: pal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2, align: "left"
+          })
+        : hy + 6;
+
+      // Grid kartu paket. Bila baris terakhir menyisakan >= 2 kolom kosong
+      // (mis. preset 6 paket: 4 + 2), Ketentuan mengisi kolom kosong itu
+      // seperti acuan; selain itu Ketentuan tampil penuh di bawah grid.
+      const list = normalizePaket(data);
+      const gridTop = Math.max(458, afterSub + 20);
+      const gap = 16;
+      const cols = list.length > 4 ? 4 : Math.max(1, list.length || 4);
+      const cardW = (contentW - (cols - 1) * gap) / cols;
+      const rows = Math.max(1, Math.ceil(list.length / cols));
+      const lastRowCount = list.length ? ((list.length - 1) % cols) + 1 : cols;
+      const emptyCols = cols - lastRowCount;
+      const ketBeside = list.length > cols && emptyCols >= 2;
+      // Tinggi kartu dihitung dari ruang yang benar-benar tersedia agar
+      // grid + ketentuan + kotak kontak tidak saling menumpuk.
+      const ketReserve = ketBeside ? 0 : 185;
+      const availGridH = H - margin - (138 + 22) - ketReserve - gridTop;
+      const cardHMax = rows === 1 ? 280 : rows === 2 ? 268 : rows === 3 ? 216 : 188;
+      const cardH = Math.max(150, Math.min(cardHMax, Math.floor((availGridH - (rows - 1) * 18) / rows)));
+      let gridBottom;
+      if (!list.length) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(0, 144, 218, 0.5)";
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, margin, gridTop, contentW, 180, 20);
+        ctx.stroke();
+        ctx.restore();
+        drawTextBlock(ctx, "Belum ada paket harga. Tambahkan paket di formulir (satu paket per baris), lalu poster diperbarui otomatis.", margin + 60, gridTop + 78, contentW - 120, {
+          size: 28, minSize: 20, weight: "600", color: pal.muted, family: BODY_FONT, lineHeight: 1.4, maxLines: 3, align: "center"
+        });
+        gridBottom = gridTop + 180;
+      } else {
+        list.forEach((paket, i) => {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          drawPaketCard(ctx, paket, pal, margin + col * (cardW + gap), gridTop + row * (cardH + 18), cardW, cardH);
+        });
+        gridBottom = gridTop + rows * cardH + (rows - 1) * 18;
+      }
+
+      const kontakW = 484;
+      const kontakX = W - margin - kontakW;
+      const kontakH = 138;
+      const kontakY = H - margin - kontakH;
+      const drawBottomNote = (noteX, noteW, baseY) => {
+        const brand = footerText(data);
+        let ny = baseY;
+        if (brand) {
+          ctx.fillStyle = pal.text;
+          setFont(ctx, "800", 27, HEAD_FONT);
+          ctx.textAlign = "left";
+          ny = drawTextBlock(ctx, brand, noteX, ny, noteW, {
+            size: 27, minSize: 20, weight: "800", color: pal.text, family: HEAD_FONT, lineHeight: 1.25, maxLines: 1, align: "left"
+          });
+        }
+        const periode = String(data.periode || "").trim();
+        if (periode) {
+          drawTextBlock(ctx, "Berlaku: " + periode, noteX, ny + 8, noteW, {
+            size: 22, minSize: 17, weight: "600", color: pal.muted, family: BODY_FONT, lineHeight: 1.3, maxLines: 2, align: "left"
+          });
+        }
+        ctx.textAlign = "left";
+      };
+
+      if (ketBeside) {
+        const lastRowY = gridTop + (rows - 1) * (cardH + 18);
+        const ketX = margin + lastRowCount * (cardW + gap);
+        const ketW = emptyCols * cardW + (emptyCols - 1) * gap;
+        drawKetentuanBlock(ctx, data, pal, ketX, lastRowY, ketW, cardH);
+        drawHubungiBox(ctx, data, pal, kontakX, kontakY, kontakW, kontakH);
+        drawBottomNote(margin, ketX - margin - 18, kontakY + 26);
+      } else {
+        const ketY = gridBottom + 20;
+        const ketH = Math.max(110, kontakY - ketY - 18);
+        drawKetentuanBlock(ctx, data, pal, margin, ketY, contentW, ketH);
+        drawHubungiBox(ctx, data, pal, kontakX, kontakY, kontakW, kontakH);
+        drawBottomNote(margin, kontakX - margin - 18, kontakY + 26);
+      }
+    },
+
     "ai-visual"(ctx, data, pal) {
       const bg = data.aiBackgroundSource || data.photoSource;
       if (!(bg && drawPhotoCover(ctx, bg, 0, 0, W, H))) {
@@ -1102,7 +1731,7 @@
     const fn = LAYOUT_FNS[layoutId] || LAYOUT_FNS.hero;
     fn(ctx, data || {}, pal);
     drawGrain(ctx);
-    if (layoutId !== "foto-penuh" && layoutId !== "brutalis" && layoutId !== "ai-visual" && layoutId !== "ai-penuh") drawFrame(ctx, pal);
+    if (layoutId !== "foto-penuh" && layoutId !== "brutalis" && layoutId !== "ai-visual" && layoutId !== "ai-penuh" && layoutId !== "paket-harga") drawFrame(ctx, pal);
     return pal;
   }
 
@@ -1199,7 +1828,15 @@
 
     const variants = chosen.map((entry, i) => {
       const layout = entry.layout;
-      const paletteId = i === 0 ? preferred : otherPalettes[otherIdx++ % otherPalettes.length].id;
+      // Template paket selalu memakai palet terangnya sendiri, tidak ikut rotasi palet gelap.
+      const paletteId =
+        layout.id === "paket-harga"
+          ? isTemaIndibiz(data)
+            ? "indibiz"
+            : "paket-terang"
+          : i === 0
+            ? preferred
+            : otherPalettes[otherIdx++ % otherPalettes.length].id;
       const spec = { layoutId: layout.id, paletteId: paletteId, ratio: ratio.id };
       const off = document.createElement("canvas");
       const dataUrl = renderSpec(data, spec, off);
@@ -1253,6 +1890,21 @@
     },
     preferredPaletteId(data) {
       return preferredPaletteId(data);
+    },
+    isPaketMode(data) {
+      return isPaketMode(data);
+    },
+    isTemaIndibiz(data) {
+      return isTemaIndibiz(data);
+    },
+    normalizePaket(data) {
+      return normalizePaket(data);
+    },
+    normalizeKetentuan(data) {
+      return normalizeKetentuan(data);
+    },
+    getStaticAsset(key) {
+      return getStaticAsset(key);
     }
   };
 })();

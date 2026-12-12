@@ -117,13 +117,92 @@
 
       <form id="campaignForm" onsubmit="jalankanGenerator(event)">
         <div class="form-group">
-          <label for="inpProduk">Nama Produk / Judul Promo *</label>
+          <span class="form-label-text" id="lblTemplatePoster">Mode Harga</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lblTemplatePoster">
+            <button type="button" class="segmented-btn is-selected" data-template-poster="" role="radio" aria-checked="true" onclick="pilihModeTemplate('')">Harga Tunggal</button>
+            <button type="button" class="segmented-btn" data-template-poster="paket-harga" role="radio" aria-checked="false" onclick="pilihModeTemplate('paket-harga')">Multi-Paket</button>
+          </div>
+          <input type="hidden" id="inpTemplatePoster" value="" />
+          <input type="hidden" id="inpPaketTema" value="" />
+          <span class="ai-note" id="catatanModeHarga">Satu produk, satu harga — pilih dari 6 varian poster lokal.</span>
+        </div>
+
+        <div class="paket-panel" id="panelPaketHarga" hidden>
+          <div class="paket-panel-head">
+            <strong>Paket Harga</strong>
+            <span class="ai-note" id="paketRingkasan"></span>
+          </div>
+          <p class="paket-tema-chip" id="paketTemaAktif" hidden>
+            Tema Indibiz (Telkom) aktif
+            <button type="button" class="btn-mini" onclick="lepasTemaPaket()">Lepas Tema</button>
+          </p>
+          <datalist id="saranSatuanPaket">
+            <option value="Mbps"></option>
+            <option value="Gbps"></option>
+            <option value="Kbps"></option>
+            <option value="pcs"></option>
+            <option value="porsi"></option>
+            <option value="orang"></option>
+            <option value="unit"></option>
+            <option value="layanan"></option>
+            <option value="sesi"></option>
+            <option value="ml"></option>
+            <option value="liter"></option>
+            <option value="kg"></option>
+            <option value="paket"></option>
+          </datalist>
+          <datalist id="saranPeriodePaket">
+            <option value="/bulan"></option>
+            <option value="/tahun"></option>
+            <option value="/pcs"></option>
+            <option value="/sesi"></option>
+            <option value="/orang"></option>
+            <option value="/porsi"></option>
+          </datalist>
+          <datalist id="saranMataUangPaket">
+            <option value="Rp"></option>
+            <option value="USD"></option>
+            <option value="$"></option>
+          </datalist>
+          <div id="daftarPaket" class="paket-rows"></div>
+          <button type="button" class="btn-mini paket-add-btn" onclick="tambahPaketBaris()">+ Tambah Paket</button>
+
+          <div class="paket-subhead">Ketentuan</div>
+          <div id="daftarKetentuan" class="paket-rows"></div>
+          <button type="button" class="btn-mini paket-add-btn" onclick="tambahKetentuanBaris()">+ Tambah Poin Ketentuan</button>
+
+          <p class="paket-validasi" id="paketValidasi" role="alert" hidden></p>
+
+          <div class="paket-actions">
+            <button type="button" class="btn-mini btn-accent" id="btnPakaiTemplatePaket" onclick="terapkanTemplatePaket()">Pakai Template Ini</button>
+            <button type="button" class="btn-mini" onclick="isiPresetPaketIndibiz()">Muat Preset Indibiz (Telkom)</button>
+          </div>
+
+          <details class="settings-details paket-mode-teks" id="modeTeksPaket">
+            <summary>Mode Teks (Lanjutan) <span class="settings-summary-note">tempel banyak paket sekaligus</span></summary>
+            <div class="settings-body">
+              <div class="form-group">
+                <label for="inpPaketHarga">Paket per baris — Nilai | Harga | Catatan</label>
+                <textarea id="inpPaketHarga" rows="6" placeholder="Contoh: 50 Mbps | 320.000 | Upload: Download (1:2) • Biaya Pasang Rp150 Ribu&#10;Contoh lain: 3 pcs | 45.000 | Gratis ongkir&#10;Satu paket per baris; pisahkan dua catatan dengan •"></textarea>
+                <span class="ai-note">Perubahan di sini langsung tercermin ke baris panel di atas, dan sebaliknya. Untuk tampilan Telkom lengkap, muat Preset Indibiz di panel.</span>
+              </div>
+              <div class="form-group">
+                <label for="inpKetentuan">Ketentuan (satu poin per baris)</label>
+                <textarea id="inpKetentuan" rows="4" placeholder="Contoh: Harga belum termasuk PPN 11%"></textarea>
+              </div>
+            </div>
+          </details>
+          <p class="ai-note">Kontak pada kotak “Hubungi Kami” mengikuti isian Handle/Kontak di Brand Kit.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="inpProduk" id="lblProduk">Nama Produk / Judul Promo *</label>
           <input type="text" id="inpProduk" required placeholder="Contoh: Indibiz Paket 1 Gbps" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="inpHarga">Harga / Penawaran *</label>
+            <label for="inpHarga" id="lblHarga">Harga / Penawaran *</label>
             <input type="text" id="inpHarga" required placeholder="Contoh: Rp299.000/bln" />
           </div>
           <div class="form-group">
@@ -133,7 +212,7 @@
         </div>
 
         <div class="form-group">
-          <label for="inpAudiens">Target Audiens *</label>
+          <label for="inpAudiens" id="lblAudiens">Target Audiens *</label>
           <input type="text" id="inpAudiens" required placeholder="Contoh: Mahasiswa, UMKM, Keluarga" />
         </div>
 
@@ -167,7 +246,7 @@
           </div>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="grupPalet">
           <label for="inpTemplate">Palet Warna Awal Poster</label>
           <select id="inpTemplate" onchange="renderVarianDariForm()">
             <option value="telkom-red">Crimson Promo</option>
@@ -184,7 +263,7 @@
           </select>
         </div>
 
-        <div class="form-group photo-field">
+        <div class="form-group photo-field" id="grupFoto">
           <label for="inpFoto">Foto Produk (opsional, diproses di perangkat Anda)</label>
           <div class="photo-row">
             <input type="file" id="inpFoto" class="visually-hidden" accept="image/*" onchange="tanganiFotoProduk(this)" />

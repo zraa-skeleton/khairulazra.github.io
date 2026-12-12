@@ -568,6 +568,7 @@
 
   function bacaBrandDariForm() {
     const pakaiWarna = el("inpPakaiWarnaBrand");
+    const preset = window.ContentPaketPreset || {};
     return {
       brand: nilai("inpBrand"),
       kota: nilai("inpKota"),
@@ -578,7 +579,24 @@
       warnaAksen: nilai("inpWarnaAksen") || "#f87171",
       useBrandColors: !!(pakaiWarna && pakaiWarna.checked),
       contohGaya: nilai("inpContohGaya"),
-      larangan: nilai("inpLarangan")
+      larangan: nilai("inpLarangan"),
+      // Preset template Paket Harga ikut tersimpan di kolom JSONB brand_kits,
+      // agar akun yang sama mendapat paket+ketentuan yang sama di perangkat lain.
+      // Sumber utama adalah baris panel (bila sudah dibangun), bukan textarea.
+      paketHarga:
+        preset.bacaBarisPaket && preset.bacaBarisPaket().length
+          ? preset.bacaBarisPaket()
+          : preset.parsePaketDariTeks
+            ? preset.parsePaketDariTeks(nilai("inpPaketHarga"))
+            : [],
+      ketentuan:
+        preset.bacaBarisKetentuan && preset.bacaBarisKetentuan().length
+          ? preset.bacaBarisKetentuan()
+          : preset.parseKetentuanDariTeks
+            ? preset.parseKetentuanDariTeks(nilai("inpKetentuan"))
+            : [],
+      templatePoster: nilai("inpTemplatePoster") || "",
+      paketTema: nilai("inpPaketTema") || ""
     };
   }
 
@@ -597,6 +615,19 @@
     set("inpWarnaAksen", data.warnaAksen);
     set("inpContohGaya", data.contohGaya);
     set("inpLarangan", data.larangan);
+    const preset = window.ContentPaketPreset || {};
+    if (Array.isArray(data.paketHarga) && data.paketHarga.length && preset.teksDariPaket) {
+      set("inpPaketHarga", preset.teksDariPaket(data.paketHarga));
+    }
+    if (Array.isArray(data.ketentuan) && data.ketentuan.length) {
+      set("inpKetentuan", preset.teksDariKetentuan ? preset.teksDariKetentuan(data.ketentuan) : data.ketentuan.join("\n"));
+    }
+    set("inpTemplatePoster", data.templatePoster || "");
+    set("inpPaketTema", data.paketTema || "");
+    // Baris panel dibangun dari textarea yang baru diisi agar UI khusus
+    // Paket Harga mencerminkan Brand Kit yang dimuat.
+    if (window.sinkronTeksKeBaris) window.sinkronTeksKeBaris();
+    if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
     const pakaiWarna = el("inpPakaiWarnaBrand");
     if (pakaiWarna) pakaiWarna.checked = !!data.useBrandColors;
     if (window.perbaruiPratinjauBrand) window.perbaruiPratinjauBrand();
