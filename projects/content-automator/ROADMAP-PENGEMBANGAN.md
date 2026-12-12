@@ -17,7 +17,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 - [x] ~~Checkpoint lokal Fase 0 di branch `fitur/paket-harga-universal` (commit `a8d6277`, tanpa push)~~
 - [ ] Rekonsiliasi branch ini dengan repo lokal utama `khairulazra.github.io` (HEAD-nya `da0b1d2`, berisi folder Content Automator versi lama) **sebelum push/publikasi apa pun**
 - [ ] Commit + push ke GitHub dan verifikasi di GitHub Pages (menunggu perintah eksplisit pemilik)
-- [ ] Jalankan `supabase/seed-brandkit-indibiz.sql` di SQL Editor Supabase (saat ini file seed sudah siap, database belum dieksekusi)
+- [x] ~~Jalankan `supabase/seed-brandkit-indibiz.sql` di SQL Editor Supabase (dieksekusi agen via Management API 13 Des 2026; baris “Indibiz Premium” untuk akun pemilik terverifikasi ada 1)~~
 - [ ] Isi nomor WA/kontak sales pada field `kontak` seed/Brand Kit (saat ini kosong; kotak Hubungi Kami sengaja tanpa nomor palsu)
 
 ---
@@ -103,7 +103,8 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ### G4 — Validasi dengan pengguna nyata
 
-- [ ] Uji tugas 5 pengguna: UMKM membuat 3 paket menu dari nol; staf memuat preset Indibiz; pengguna menemukan cara mengisi kontak; pengguna menghapus baris lalu memulihkannya
+- [x] ~~Verifikasi teknis 5 akun sintetis via akses admin (buat user `uitest-` → login → simpan/muat Brand Kit → simpan proyek upsert anti-duplikat → isolasi RLS antar-user → hapus user & verifikasi cascade bersih; 13 Des 2026, semua lulus)~~
+- [ ] Uji tugas 5 pengguna **manusia asli**: UMKM membuat 3 paket menu dari nol; staf memuat preset Indibiz; pengguna menemukan cara mengisi kontak; pengguna menghapus baris lalu memulihkannya (butuh 5 orang nyata + formulir umpan balik; akun sintetis di atas bukan pengganti)
 
 ---
 
@@ -126,6 +127,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | `98b7251` | Fase 2: komposisi poster (headline tengah 2 baris, visual kiri-bawah, wordmark Telkom vektor) | 13 Des 2026 |
 | `328f76e` | Fase 3: 16 uji otomatis + dokumentasi troubleshooting | 13 Des 2026 |
 | `27ba1a8` | Fase G: kenyamanan pengguna (validasi pristine, undo, draf, keyboard segmented, Story warning) + ketahanan simpan akun (retry refresh sesi, fallback skema live, pesan error asli) | 13 Des 2026 |
+| _(operasional DB, tanpa commit)_ | Audit skema live membuktikan penyebab “Gagal menyimpan proyek”: kolom `schedule_id` + index unik belum ada di DB live. Migrasi aditif diterapkan (kolom, backfill, index unik, trigger profil + backfill profil), seed Indibiz dijalankan untuk akun pemilik, lalu uji teknis 5 akun sintetis lolos semua dan dibersihkan total | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
