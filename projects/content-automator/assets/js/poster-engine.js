@@ -1438,16 +1438,32 @@
           setFont(ctx, "800", 46, HEAD_FONT);
           ctx.fillText("indibiz", W / 2, logoY + 48);
         }
-        drewLogo = drawStaticContain(ctx, getStaticAsset("telkom"), W - margin - 200, logoY, 200, logoH);
-        if (!drewLogo) {
-          ctx.fillStyle = "#e4002b";
-          ctx.textAlign = "right";
-          setFont(ctx, "800", 27, HEAD_FONT);
-          ctx.fillText("Telkom", W - margin, logoY + 30);
-          ctx.fillStyle = pal.text;
-          setFont(ctx, "600", 19, BODY_FONT);
-          ctx.fillText("Indonesia", W - margin, logoY + 56);
-        }
+        // Wordmark Telkom digambar ulang sebagai teks+ikon vektor agar tajam
+        // di 1080px; crop logo lama dari sumber 564px terlihat pucat/kecil.
+        const telkomX = W - margin - 200;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#111827";
+        setFont(ctx, "800", 30, HEAD_FONT);
+        ctx.fillText("Telkom", telkomX, logoY + 32);
+        ctx.fillStyle = pal.text;
+        setFont(ctx, "600", 17, BODY_FONT);
+        ctx.fillText("Indonesia", telkomX + 1, logoY + 56);
+        const flameX = telkomX + 160;
+        const flameY = logoY + 46;
+        const petalColors = ["#f7941d", "#f26522", "#ed1c24", "#f26522", "#f7941d"];
+        [-52, -26, 0, 26, 52].forEach((deg, i) => {
+          ctx.save();
+          ctx.translate(flameX, flameY);
+          ctx.rotate((deg * Math.PI) / 180);
+          ctx.fillStyle = petalColors[i];
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(9, -17, 0, -34);
+          ctx.quadraticCurveTo(-9, -17, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        });
+        ctx.textAlign = "left";
       } else {
         const brandTeks = String(data.brand || "").trim();
         const inisial = brandTeks
@@ -1482,33 +1498,42 @@
       ctx.fillStyle = accentGradient(ctx, margin, 112, contentW, pal);
       ctx.fillRect(margin, 110, contentW, 4);
 
-      // Visual kanan headline: tema Indibiz memakai aset 5G 3D; mode generik
-      // memakai foto pengguna bila ada, selain itu monogram brand abstrak.
-      const g5Box = { x: 756, y: 118, w: 278, h: 214 };
-      let drewVisual = false;
-      if (temaIndibiz) {
-        drewVisual = drawStaticContain(ctx, getStaticAsset("g5"), g5Box.x, g5Box.y, g5Box.w, g5Box.h);
-      } else if (data.photoSource) {
-        ctx.save();
-        roundRectPath(ctx, g5Box.x, g5Box.y, g5Box.w, g5Box.h, 24);
-        ctx.clip();
-        drewVisual = drawPhotoCover(ctx, data.photoSource, g5Box.x, g5Box.y, g5Box.w, g5Box.h, null, 0.35);
-        ctx.restore();
-        if (drewVisual) {
+      // Tata letak grid dihitung lebih awal: penempatan visual dan lebar
+      // headline bergantung pada apakah Ketentuan berada di samping grid.
+      const listPaket = normalizePaket(data);
+      const colsPaket = listPaket.length > 4 ? 4 : Math.max(1, listPaket.length || 4);
+      const rowsPaket = Math.max(1, Math.ceil(listPaket.length / colsPaket));
+      const lastRowCountPaket = listPaket.length ? ((listPaket.length - 1) % colsPaket) + 1 : colsPaket;
+      const ketBesidePaket = listPaket.length > colsPaket && colsPaket - lastRowCountPaket >= 2;
+
+      // Visual: tema Indibiz memakai aset 5G 3D; mode generik memakai foto
+      // pengguna bila ada, selain itu monogram brand abstrak.
+      function drawPaketVisual(box) {
+        let drewVisual = false;
+        if (temaIndibiz) {
+          drewVisual = drawStaticContain(ctx, getStaticAsset("g5"), box.x, box.y, box.w, box.h);
+        } else if (data.photoSource) {
           ctx.save();
-          ctx.strokeStyle = accentGradient(ctx, g5Box.x, g5Box.y, g5Box.w, pal);
-          ctx.lineWidth = 4;
-          roundRectPath(ctx, g5Box.x, g5Box.y, g5Box.w, g5Box.h, 24);
-          ctx.stroke();
+          roundRectPath(ctx, box.x, box.y, box.w, box.h, 24);
+          ctx.clip();
+          drewVisual = drawPhotoCover(ctx, data.photoSource, box.x, box.y, box.w, box.h, null, 0.35);
           ctx.restore();
+          if (drewVisual) {
+            ctx.save();
+            ctx.strokeStyle = accentGradient(ctx, box.x, box.y, box.w, pal);
+            ctx.lineWidth = 4;
+            roundRectPath(ctx, box.x, box.y, box.w, box.h, 24);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
-      }
-      if (!drewVisual) {
-        const ccx = g5Box.x + g5Box.w / 2;
-        const ccy = g5Box.y + g5Box.h / 2;
+        if (drewVisual) return;
+        const ccx = box.x + box.w / 2;
+        const ccy = box.y + box.h / 2;
+        const R = Math.min(box.w, box.h);
         ctx.save();
         if (temaIndibiz) {
-          const baseY = g5Box.y + g5Box.h - 42;
+          const baseY = box.y + box.h - 42;
           ctx.strokeStyle = pal.accent;
           ctx.lineWidth = 13;
           ctx.lineCap = "round";
@@ -1526,83 +1551,91 @@
           const inisial = brandTeks
             ? brandTeks.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase()
             : "?";
-          const glow = ctx.createRadialGradient(ccx, ccy, 10, ccx, ccy, 110);
+          const glow = ctx.createRadialGradient(ccx, ccy, 10, ccx, ccy, R * 0.55);
           glow.addColorStop(0, pal.accent2);
           glow.addColorStop(1, "rgba(255, 255, 255, 0)");
           ctx.globalAlpha = 0.35;
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(ccx, ccy, 110, 0, Math.PI * 2);
+          ctx.arc(ccx, ccy, R * 0.55, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
-          const mg = ctx.createLinearGradient(ccx - 62, ccy - 62, ccx + 62, ccy + 62);
+          const mg = ctx.createLinearGradient(ccx - R * 0.32, ccy - R * 0.32, ccx + R * 0.32, ccy + R * 0.32);
           mg.addColorStop(0, pal.accent);
           mg.addColorStop(1, pal.accent2);
           ctx.fillStyle = mg;
           ctx.beginPath();
-          ctx.arc(ccx, ccy, 62, 0, Math.PI * 2);
+          ctx.arc(ccx, ccy, R * 0.32, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "center";
-          setFont(ctx, "800", 44, HEAD_FONT);
-          ctx.fillText(inisial, ccx, ccy + 16);
+          setFont(ctx, "800", Math.round(R * 0.22), HEAD_FONT);
+          ctx.fillText(inisial, ccx, ccy + R * 0.08);
           ctx.fillStyle = pal.accent2;
           ctx.beginPath();
-          ctx.arc(ccx - 92, ccy - 58, 9, 0, Math.PI * 2);
-          ctx.arc(ccx + 98, ccy + 44, 12, 0, Math.PI * 2);
+          ctx.arc(ccx - R * 0.46, ccy - R * 0.29, R * 0.045, 0, Math.PI * 2);
+          ctx.arc(ccx + R * 0.49, ccy + R * 0.22, R * 0.06, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
         ctx.textAlign = "left";
       }
+      // Bila Ketentuan tidak di samping grid, visual tetap di kanan atas dan
+      // digambar sebelum headline; bila di samping, visual digambar besar
+      // di kiri bawah setelah posisi grid diketahui (lihat cabang bawah).
+      if (!ketBesidePaket) drawPaketVisual({ x: 756, y: 118, w: 278, h: 214 });
 
-      // Headline besar ber-outline putih (ciri flyer acuan).
+      // Headline besar ber-outline putih, terpusat seperti flyer acuan dan
+      // diupayakan maksimal 2 baris sebelum ukuran diperkecil.
       const headlineRaw = String(
         data.paketHeadline || data.produk || (temaIndibiz ? "Internet Cepat\nCuan Makin Dahsyat!" : "Daftar Paket Kami")
       ).trim();
+      const hlMaxW = ketBesidePaket ? 920 : 700;
       let hlSize = 84;
       let hlLines = [];
-      while (hlSize >= 42) {
+      while (hlSize >= 40) {
         ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
-        hlLines = headlineRaw.indexOf("\n") >= 0 ? headlineRaw.split("\n").filter(Boolean) : wrapText(ctx, headlineRaw, 690);
-        if (hlLines.every((l) => ctx.measureText(l).width <= 690)) break;
+        hlLines = headlineRaw.indexOf("\n") >= 0 ? headlineRaw.split("\n").filter(Boolean) : wrapText(ctx, headlineRaw, hlMaxW);
+        if (hlLines.length <= 2 && hlLines.every((l) => ctx.measureText(l).width <= hlMaxW)) break;
         hlSize -= 4;
       }
-      let hy = 202;
+      let hy = 206;
       hlLines.slice(0, 3).forEach((line) => {
         ctx.save();
         ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
         ctx.lineJoin = "round";
         ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
         ctx.lineWidth = 15;
-        ctx.strokeText(line, 70, hy);
+        ctx.textAlign = "center";
+        ctx.strokeText(line, W / 2, hy);
         ctx.fillStyle = pal.text;
-        ctx.fillText(line, 70, hy);
+        ctx.fillText(line, W / 2, hy);
         ctx.restore();
         hy += Math.round(hlSize * 1.1);
       });
+      ctx.textAlign = "left";
 
       const subRaw =
         String(data.paketSubheadline || data.audiens || "").trim() ||
         (temaIndibiz ? "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!" : "");
       const afterSub = subRaw
-        ? drawTextBlock(ctx, subRaw, 74, hy + 6, 680, {
-            size: 31, minSize: 22, weight: "600", color: pal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2, align: "left"
+        ? drawTextBlock(ctx, subRaw, W / 2, hy + 6, ketBesidePaket ? 880 : 720, {
+            size: 31, minSize: 22, weight: "600", color: pal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2, align: "center"
           })
         : hy + 6;
 
       // Grid kartu paket. Bila baris terakhir menyisakan >= 2 kolom kosong
       // (mis. preset 6 paket: 4 + 2), Ketentuan mengisi kolom kosong itu
       // seperti acuan; selain itu Ketentuan tampil penuh di bawah grid.
-      const list = normalizePaket(data);
+      const list = listPaket;
       const gridTop = Math.max(458, afterSub + 20);
       const gap = 16;
-      const cols = list.length > 4 ? 4 : Math.max(1, list.length || 4);
+      const cols = colsPaket;
       const cardW = (contentW - (cols - 1) * gap) / cols;
-      const rows = Math.max(1, Math.ceil(list.length / cols));
-      const lastRowCount = list.length ? ((list.length - 1) % cols) + 1 : cols;
+      const rows = rowsPaket;
+      const lastRowCount = lastRowCountPaket;
       const emptyCols = cols - lastRowCount;
-      const ketBeside = list.length > cols && emptyCols >= 2;
+      const ketBeside = ketBesidePaket;
       // Tinggi kartu dihitung dari ruang yang benar-benar tersedia agar
       // grid + ketentuan + kotak kontak tidak saling menumpuk.
       const ketReserve = ketBeside ? 0 : 185;
@@ -1659,8 +1692,16 @@
         const ketX = margin + lastRowCount * (cardW + gap);
         const ketW = emptyCols * cardW + (emptyCols - 1) * gap;
         drawKetentuanBlock(ctx, data, pal, ketX, lastRowY, ketW, cardH);
+        // Ruang kiri-bawah yang sebelumnya kosong kini diisi visual besar
+        // (5G untuk tema Indibiz, foto/monogram untuk brand generik).
+        const visualBox = {
+          x: margin,
+          y: gridBottom + 22,
+          w: ketX - margin - 18,
+          h: H - margin - (gridBottom + 22)
+        };
+        if (visualBox.h > 70 && visualBox.w > 120) drawPaketVisual(visualBox);
         drawHubungiBox(ctx, data, pal, kontakX, kontakY, kontakW, kontakH);
-        drawBottomNote(margin, ketX - margin - 18, kontakY + 26);
       } else {
         const ketY = gridBottom + 20;
         const ketH = Math.max(110, kontakY - ketY - 18);
