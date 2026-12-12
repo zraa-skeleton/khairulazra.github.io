@@ -190,11 +190,20 @@
     ].join(" · ");
   }
 
+  // Data render harus memakai sumber latar AI terbaru. Bila objek data disalin
+  // sebelum AI selesai, salinan itu belum punya aiBackgroundSource.
+  function gabungDataLatar(data, sumber) {
+    if (!sumber) return data || {};
+    if (data && data.aiBackgroundSource) return data;
+    return Object.assign({}, data || {}, { aiBackgroundSource: sumber });
+  }
+
   window.ContentSyncMerge = {
     adalahJadwalDemoLama,
     gabungJadwal,
     brandLokalKosong,
     samaBrandKit,
-    ringkasBrandKit
+    ringkasBrandKit,
+    gabungDataLatar
   };
 })();

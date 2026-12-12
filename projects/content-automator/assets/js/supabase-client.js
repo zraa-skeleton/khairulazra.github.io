@@ -274,12 +274,48 @@
 
   async function saveBrandKit(data) {
     requireReady();
-    const rows = await db("brand_kits", "POST", {
-      user_id: getUser().id,
-      name: data.brand || data.kategori || "Brand Kit",
-      data
-    });
+    const uid = getUser().id;
+    const nama = data.brand || data.kategori || "Brand Kit";
+    // Perbarui Brand Kit terbaru agar tidak menumpuk baris baru setiap simpan.
+    const existing = await db(
+      "brand_kits?user_id=eq." + encodeURIComponent(uid) + "&select=id&order=created_at.desc&limit=1",
+      "GET"
+    );
+    if (existing && existing[0]) {
+      const rows = await db(
+        "brand_kits?id=eq." + encodeURIComponent(existing[0].id),
+        "PATCH",
+        { name: nama, data },
+        "return=representation"
+      );
+      return rows && rows[0] ? rows[0] : null;
+    }
+    const rows = await db("brand_kits", "POST", { user_id: uid, name: nama, data });
     return rows && rows[0] ? rows[0] : null;
+  }
+
+  async function listBrandKits() {
+    requireReady();
+    return db(
+      "brand_kits?user_id=eq." +
+        encodeURIComponent(getUser().id) +
+        "&select=id,name,data,created_at&order=created_at.desc",
+      "GET"
+    );
+  }
+
+  async function deleteBrandKit(id) {
+    requireReady();
+    if (!id) throw makeError("ID Brand Kit kosong.");
+    await db(
+      "brand_kits?id=eq." +
+        encodeURIComponent(id) +
+        "&user_id=eq." +
+        encodeURIComponent(getUser().id),
+      "DELETE",
+      null,
+      "return=minimal"
+    );
   }
 
   async function loadLatestBrandKit() {
@@ -309,6 +345,19 @@
   const statusSinkron = { jadwal: 0, proyek: 0, brand: 0, waktu: "" };
   let sedangSinkron = false;
   let brandKitAkunTerakhir = null;
+  let timerSyncOtomatis = null;
+
+  // Sync v2-lite: jangan menunggu pengguna menekan tombol. Setiap perubahan
+  // jadwal, tab kembali aktif, atau koneksi pulih dijadwalkan sekali dengan
+  // jeda singkat. Aturan gabung tetap sama (tidak menghapus data akun).
+  function jadwalkanSyncOtomatis(delayMs) {
+    if (!isConfigured() || !isSignedIn()) return;
+    clearTimeout(timerSyncOtomatis);
+    timerSyncOtomatis = setTimeout(() => {
+      timerSyncOtomatis = null;
+      sinkronisasiAkun({ diam: true }).catch(() => {});
+    }, typeof delayMs === "number" ? delayMs : 2500);
+  }
 
   function perbaruiStatusSinkron(pesan, jenis) {
     const node = el("akunSyncStatus");
@@ -434,6 +483,7 @@
         "GET"
       );
       ringkas.brand = Array.isArray(brandRows) ? brandRows.length : 0;
+      renderBrandKitList(brandRows);
       const brandAkun = brandRows && brandRows[0];
       if (brandAkun && brandAkun.data) {
         const brandLokal = bacaBrandDariForm();
@@ -751,6 +801,7 @@
     setDisabled("btnSyncJadwalCloud", !cloudReady);
     setDisabled("btnMuatJadwalCloud", !cloudReady);
     setDisabled("btnMuatProyekCloud", !cloudReady);
+    setDisabled("btnMuatBrandKitList", !cloudReady);
     setDisabled("btnEksporDataCloud", !cloudReady);
     setDisabled("btnHapusSemuaDataCloud", !cloudReady);
     setDisabled("btnHapusAkunCloud", !cloudReady);
@@ -767,6 +818,11 @@
     if (!usr) {
       sembunyikanKonflikBrand();
       perbaruiStatusSinkron();
+      brandKitCache = [];
+      const brandWrap = el("daftarBrandKitAkun");
+      if (brandWrap) brandWrap.innerHTML = "";
+      const brandStatus = el("statusBrandKitAkun");
+      if (brandStatus) brandStatus.textContent = "Masuk ke akun untuk melihat Brand Kit tersimpan.";
     } else if (!statusSinkron.waktu) {
       perbaruiStatusSinkron("Sesi aktif. Menyiapkan sinkronisasi…");
     } else {
@@ -894,6 +950,7 @@
     try {
       await withBusy("btnSimpanBrandCloud", "Menyimpan…", () => saveBrandKit(bacaBrandDariForm()));
       if (window.tandaiBrandDirty) window.tandaiBrandDirty(false);
+      await window.muatDaftarBrandKit({ silent: true });
       statusSinkron.brand += 1;
       statusSinkron.waktu = new Date().toISOString();
       perbaruiStatusSinkron();
@@ -1063,6 +1120,105 @@
     gambarDaftarProyek();
   };
 
+  // --- Daftar Brand Kit tersimpan (halaman Identitas Usaha) -----------------
+  let brandKitCache = [];
+
+  function renderBrandKitList(rows) {
+    brandKitCache = Array.isArray(rows) ? rows : [];
+    const wrap = el("daftarBrandKitAkun");
+    const status = el("statusBrandKitAkun");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    if (status) {
+      status.textContent = brandKitCache.length
+        ? brandKitCache.length + " Brand Kit tersimpan di akun ini. Yang terbaru dipakai otomatis saat formulir kosong."
+        : "Belum ada Brand Kit tersimpan di akun ini.";
+    }
+    brandKitCache.forEach((row, i) => {
+      const data = row && row.data && typeof row.data === "object" ? row.data : {};
+      const card = document.createElement("article");
+      card.className = "akun-project-card";
+      const info = document.createElement("div");
+      info.className = "akun-project-info";
+      const title = document.createElement("strong");
+      title.textContent = row.name || data.brand || "Brand Kit";
+      if (i === 0) {
+        const badge = document.createElement("span");
+        badge.className = "status-tag";
+        badge.textContent = "Terbaru";
+        title.appendChild(document.createTextNode(" "));
+        title.appendChild(badge);
+      }
+      const meta = document.createElement("span");
+      meta.className = "akun-project-meta";
+      const merge = window.ContentSyncMerge || {};
+      const ringkas = merge.ringkasBrandKit ? merge.ringkasBrandKit(data) : data.brand || "";
+      meta.textContent = [formatTanggalAkun(row.created_at), ringkas].filter(Boolean).join(" • ");
+      info.appendChild(title);
+      info.appendChild(meta);
+      card.appendChild(info);
+
+      const actions = document.createElement("div");
+      actions.className = "akun-project-actions";
+      const btnMuat = document.createElement("button");
+      btnMuat.type = "button";
+      btnMuat.className = "btn-mini btn-accent";
+      btnMuat.textContent = "Muat";
+      btnMuat.onclick = () => window.muatBrandKitKeForm(row.id);
+      const btnHapus = document.createElement("button");
+      btnHapus.type = "button";
+      btnHapus.className = "btn-mini btn-reset";
+      btnHapus.textContent = "Hapus";
+      btnHapus.onclick = () => window.hapusBrandKitAkun(row.id, row.name);
+      actions.appendChild(btnMuat);
+      actions.appendChild(btnHapus);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  window.muatDaftarBrandKit = async function (opts) {
+    const silent = !!(opts && opts.silent);
+    if (!isSignedIn()) {
+      renderBrandKitList([]);
+      const st = el("statusBrandKitAkun");
+      if (st) st.textContent = "Masuk ke akun untuk melihat Brand Kit tersimpan.";
+      return;
+    }
+    try {
+      const rows = await listBrandKits();
+      renderBrandKitList(rows);
+      if (!silent) toast(rows.length ? rows.length + " Brand Kit dimuat." : "Belum ada Brand Kit tersimpan di akun ini.");
+    } catch (err) {
+      toast(friendlyMessage(err, "Gagal memuat daftar Brand Kit."));
+    }
+  };
+
+  window.muatBrandKitKeForm = function (id) {
+    const row = brandKitCache.find((r) => r.id === id);
+    if (!row || !row.data) return;
+    terapkanBrandKit(row.data);
+    toast("Brand Kit \u201c" + (row.name || "Brand Kit") + "\u201d dimuat ke formulir.");
+  };
+
+  window.hapusBrandKitAkun = async function (id, nama) {
+    if (!id) return;
+    const yakin = window.confirm(
+      "Hapus Brand Kit \u201c" + (nama || "Brand Kit") + "\u201d dari akun? Tindakan ini tidak dapat dibatalkan."
+    );
+    if (!yakin) return;
+    try {
+      await deleteBrandKit(id);
+      const rows = await listBrandKits();
+      renderBrandKitList(rows);
+      statusSinkron.brand = rows.length;
+      perbaruiStatusSinkron();
+      toast("Brand Kit dihapus dari akun.");
+    } catch (err) {
+      toast(friendlyMessage(err, "Gagal menghapus Brand Kit."));
+    }
+  };
+
   window.muatRiwayatProyekCloud = async function (opts) {
     const silent = !!(opts && opts.silent);
     try {
@@ -1147,6 +1303,8 @@
     signIn,
     signOut,
     saveBrandKit,
+    listBrandKits,
+    deleteBrandKit,
     loadLatestBrandKit,
     syncSchedules,
     loadSchedulesCloud,
@@ -1164,8 +1322,18 @@
   };
 
   if (typeof window !== "undefined" && window.addEventListener) {
-    window.addEventListener("online", () => perbaruiStatusSinkron());
+    window.addEventListener("online", () => {
+      perbaruiStatusSinkron();
+      jadwalkanSyncOtomatis(500);
+    });
     window.addEventListener("offline", () => perbaruiStatusSinkron());
+    window.addEventListener("ca-schedule-changed", () => jadwalkanSyncOtomatis(2500));
+    window.addEventListener("focus", () => jadwalkanSyncOtomatis(1200));
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) jadwalkanSyncOtomatis(1200);
+      });
+    }
   }
 
   updateUI();

@@ -163,6 +163,18 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ---
 
+## Fase K — Perbaikan pasca-uji pengguna (13 Des 2026)
+
+- [x] ~~Latar AI langsung tampil setelah generate (data render memakai `aiBackgroundSource` terbaru) + uji unit `gabungDataLatar`~~
+- [x] ~~Halaman Identitas Usaha menampilkan daftar Brand Kit tersimpan: muat dan hapus per item~~
+- [x] ~~Simpan Brand Kit memperbarui baris terbaru, tidak lagi menambah baris baru~~
+- [x] ~~Auto-sync jadwal: perubahan lokal, tab kembali aktif, dan koneksi online memicu sinkronisasi dua arah ter-debounce~~
+- [x] ~~Sinkronisasi tidak lagi melompatkan kalender ke bulan ini~~
+- [x] ~~Regresi: 13 uji sync + 16 uji paket, smoke UI, dan E2E akun sementara (login, daftar Brand Kit, proyek, konflik) lulus; akun uji dihapus total~~
+- [ ] Uji ulang di HP Android pengguna
+
+---
+
 ## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
 
 | Commit | Isi | Tanggal |

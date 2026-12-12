@@ -1689,6 +1689,9 @@
       aiBrief = brief;
       const imageResult = await window.ContentAIProvider.generateImage(data, brief, aiSettings);
       aiBackgroundSource = imageResult.source;
+      // Salinan formData bisa dibuat sebelum AI selesai; isi juga di objek itu
+      // agar varian AI langsung memakai latar baru tanpa perlu pindah halaman.
+      if (data) data.aiBackgroundSource = imageResult.source;
       aiPosterMeta = {
         providerLabel: imageResult.providerLabel,
         imageProviderLabel: imageResult.imageProviderLabel || imageResult.providerLabel,
@@ -1715,11 +1718,15 @@
   function sisipkanVarianAI(data) {
     if (data && data.templatePoster === "paket-harga") return null;
     if (!aiBackgroundSource) return null;
+    const merge = window.ContentSyncMerge || {};
+    const dataRender = merge.gabungDataLatar
+      ? merge.gabungDataLatar(data, aiBackgroundSource)
+      : data;
     const layoutId = aiPosterMeta && aiPosterMeta.posterMode === "full" ? "ai-penuh" : "ai-visual";
-    const paletteId = (window.PosterEngine.defaultSpec(data) || {}).paletteId;
-    const spec = { layoutId, paletteId, ratio: (data && data.ratio) || "feed" };
+    const paletteId = (window.PosterEngine.defaultSpec(dataRender) || {}).paletteId;
+    const spec = { layoutId, paletteId, ratio: (dataRender && dataRender.ratio) || "feed" };
     const cnv = document.createElement("canvas");
-    const dataUrl = window.PosterEngine.renderVariant(data, spec, cnv);
+    const dataUrl = window.PosterEngine.renderVariant(dataRender, spec, cnv);
     const palette = window.PosterEngine.getPalette ? window.PosterEngine.getPalette(paletteId, data) : null;
     const variant = {
       id: `VAR-AI-${Date.now()}`,
@@ -2909,6 +2916,9 @@
     perbaruiTombolKembali(aktif);
     if (aktif === "proyek" && window.ContentAccount && window.ContentAccount.isSignedIn() && window.muatRiwayatProyekCloud) {
       window.muatRiwayatProyekCloud({ silent: true });
+    }
+    if (aktif === "brand" && window.ContentAccount && window.ContentAccount.isSignedIn() && window.muatDaftarBrandKit) {
+      window.muatDaftarBrandKit({ silent: true });
     }
     if (fokus) {
       const sectionAktif = document.querySelector('[data-page-section="' + aktif + '"]');

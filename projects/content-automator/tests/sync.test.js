@@ -144,4 +144,18 @@ cek("ringkasan Brand Kit menyebut nama, paket, dan tema", () => {
   assert.equal(teks, "Indibiz · 2 paket · indibiz");
 });
 
+cek("sumber latar AI terbaru dipakai saat data disalin lebih dulu", () => {
+  const sumber = { width: 1, height: 1 };
+  const hasil = Sync.gabungDataLatar({ produk: "A", aiBackgroundSource: null }, sumber);
+  assert.equal(hasil.aiBackgroundSource, sumber);
+  assert.equal(hasil.produk, "A");
+});
+
+cek("latar yang sudah ada di data tidak ditimpa", () => {
+  const lama = { width: 1 };
+  const baru = { width: 2 };
+  const hasil = Sync.gabungDataLatar({ aiBackgroundSource: lama }, baru);
+  assert.equal(hasil.aiBackgroundSource, lama);
+});
+
 console.log("\nSemua " + passed + " uji sinkronisasi lulus.");

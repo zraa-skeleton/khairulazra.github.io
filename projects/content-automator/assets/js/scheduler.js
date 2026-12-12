@@ -88,6 +88,12 @@
     } catch (_) {}
   }
 
+  function beritahuPerubahan() {
+    try {
+      window.dispatchEvent(new CustomEvent("ca-schedule-changed"));
+    } catch (_) {}
+  }
+
   function addOrUpdateSchedule(item) {
     const idx = schedules.findIndex((s) => s.id === item.id);
     const sekarang = new Date().toISOString();
@@ -99,6 +105,7 @@
     schedules.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
     saveSchedules();
     renderAllScheduler();
+    beritahuPerubahan();
   }
 
   function updateCaptionForSchedule(id, newCaption) {
@@ -111,6 +118,7 @@
     Object.assign(target, patch, { updatedAt: new Date().toISOString() });
     saveSchedules();
     renderAllScheduler();
+    beritahuPerubahan();
   }
 
   function toggleStatus(id) {
@@ -120,12 +128,14 @@
     target.updatedAt = new Date().toISOString();
     saveSchedules();
     renderAllScheduler();
+    beritahuPerubahan();
   }
 
   function deleteSchedule(id) {
     schedules = schedules.filter((s) => s.id !== id);
     saveSchedules();
     renderAllScheduler();
+    beritahuPerubahan();
     if (selectedDateFilter && !schedules.some((s) => s.tanggal === selectedDateFilter)) {
       selectedDateFilter = "";
       renderAllScheduler();
@@ -327,7 +337,9 @@
     schedules = list.slice().sort((a, b) => String(a.tanggal || "").localeCompare(String(b.tanggal || "")));
     selectedDateFilter = "";
     saveSchedules();
-    renderAllScheduler(todayStr());
+    // Tanpa tanggal referensi: pertahankan bulan yang sedang dilihat pengguna
+    // agar sinkronisasi latar tidak melompatkan kalender ke bulan ini.
+    renderAllScheduler();
   }
 
   function getSchedules() {

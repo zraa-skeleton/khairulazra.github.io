@@ -2788,6 +2788,10 @@ button:disabled {
   max-width: 640px;
 }
 
+.brand-akun-panel {
+  margin-top: 1rem;
+}
+
 .lainnya-item {
   display: flex;
   flex-direction: column;

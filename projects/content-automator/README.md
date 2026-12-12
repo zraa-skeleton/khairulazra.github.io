@@ -412,7 +412,11 @@ Dokumen pendukung: [`PRIVACY.md`](PRIVACY.md),
   riwayat navigasi; aksi per halaman muncul di topbar; chip status
   sinkron/offline, dialog Bantuan, command palette `Ctrl/Cmd+K`, sheet Tenaga
   AI cepat, pencarian di Proyek dan Jadwal, serta titik penanda Identitas
-  Usaha yang belum disimpan ke akun.
+  Usaha yang belum disimpan ke akun. Perbaikan lanjutan: latar visual AI
+  langsung tampil setelah generate, Brand Kit tersimpan bisa dilihat, dimuat,
+  dan dihapus per item (simpan memperbarui yang terbaru alih-alih menambah
+  baris), dan jadwal tersinkron otomatis setelah perubahan, saat tab kembali
+  aktif, atau saat koneksi pulih.
 - **v2.24 - UX mobile-first, Sync v1 &amp; PWA:** Studio di HP dipecah menjadi
   tiga langkah (Info, Gaya, Hasil) dengan pratinjau poster lengket, bilah
   navigasi bawah, dan tombol Generate yang dipisah dari opsi “Simpan ke
