@@ -2,17 +2,21 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta
     name="description"
     content="Content Automator: buat poster media sosial, caption, dan jadwal konten langsung dari browser — dengan template lokal, AI lokal WebLLM, atau AI sistem untuk akun terdaftar."
   />
   <meta name="theme-color" id="metaThemeColor" content="#050505" />
   <title>Automated Social Media &amp; Campaign Generator | Khairul Azra</title>
-  <link
-    rel="icon"
+  <link rel="icon"
     href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>&#9889;</text></svg>"
   />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -64,14 +68,14 @@
           <a class="side-nav-link" data-nav="akun" href="#akun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span class="side-nav-text"><strong>Akun</strong><small id="sidebarAkunStatus">Masuk untuk AI &amp; simpan data</small></span></a>
       <p class="side-nav-label">Menu aplikasi</p>
           <a class="side-nav-link is-active" data-nav="studio" href="#studio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span class="side-nav-text"><strong>Studio</strong><small>Brief, poster &amp; caption</small></span></a>
-          <a class="side-nav-link" data-nav="brand" href="#brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/><path d="M12 21c4 0 9-3.5 9-9"/></svg><span class="side-nav-text"><strong>Brand Kit</strong><small>Identitas &amp; warna</small></span></a>
-          <a class="side-nav-link" data-nav="ai" href="#ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg><span class="side-nav-text"><strong>Mode</strong><small>Demo · WebLLM · AI sistem</small></span></a>
+          <a class="side-nav-link" data-nav="brand" href="#brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/><path d="M12 21c4 0 9-3.5 9-9"/></svg><span class="side-nav-text"><strong>Identitas Usaha</strong><small>Nama, kontak &amp; warna</small></span></a>
+          <a class="side-nav-link" data-nav="ai" href="#ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg><span class="side-nav-text"><strong>Tenaga AI</strong><small>Lokal · AI · AI sistem</small></span></a>
           <a class="side-nav-link" data-nav="jadwal" href="#jadwal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="side-nav-text"><strong>Jadwal</strong><small>Kalender &amp; antrean</small></span></a>
           <a class="side-nav-link" data-nav="tentang" href="#tentang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg><span class="side-nav-text"><strong>Tentang &amp; Privasi</strong><small>Cara data dijaga</small></span></a>
     </nav>
     <div class="sidebar-footer">
       <button type="button" class="btn-config sidebar-toggle-btn" id="btnSidebarToggle" onclick="gantiSidebarCiut()" aria-expanded="true" aria-controls="appSidebar" title="Ciutkan navigasi (tampilan ikon saja)" aria-label="Ciutkan navigasi (tampilan ikon saja)"><span id="sidebarToggleIcon" aria-hidden="true">&#8249;</span><span class="sidebar-toggle-label">Ciutkan navigasi</span></button>
-      <a class="btn-mini btn-accent sidebar-feedback" id="feedbackBtn" href="mailto:khairulazra469@gmail.com?subject=Masukan%20Content%20Automator%20v2.22" target="_blank" rel="noopener noreferrer">&#9998; Beri Masukan</a>
+      <a class="btn-mini btn-accent sidebar-feedback" id="feedbackBtn" href="mailto:khairulazra469@gmail.com?subject=Masukan%20Content%20Automator%20v2.24" target="_blank" rel="noopener noreferrer">&#9998; Beri Masukan</a>
       <p class="sidebar-foot-note">Login wajib untuk AI sistem; DEMO &amp; WebLLM tetap tanpa login.</p>
     </div>
   </aside>
@@ -91,10 +95,13 @@
     <section class="app-page page-studio is-active" data-page-section="studio" id="page-studio" aria-labelledby="pageTitle">
 <div class="onboarding-bar" id="onboardingBar">
       <p>
-        <strong>Coba dalam 30 detik:</strong>
-        <span>Ubah produk, harga, atau foto — poster berubah langsung. Pilih varian yang disukai, lalu klik <em>Generate</em>. Mode DEMO tanpa login.</span>
+        <strong>Baru di sini?</strong>
+        <span>Isi nama produk &amp; harga, pilih gaya, lalu unduh. Poster berubah langsung di HP Anda.</span>
       </p>
-      <button type="button" class="btn-mini" onclick="tutupOnboarding()">Mengerti &times;</button>
+      <div class="onboarding-actions">
+        <button type="button" class="btn-mini btn-accent" onclick="isiContohUmkm()">Coba contoh</button>
+        <button type="button" class="btn-mini" onclick="tutupOnboarding()">Mengerti &times;</button>
+      </div>
     </div>
 
     
@@ -112,15 +119,31 @@
 <section class="panel input-panel">
       <div class="panel-head">
         <span class="step-badge">1</span>
-        <h2>Parameter Kampanye, Produk &amp; Jadwal Tayang</h2>
+        <h2>Info Konten</h2>
       </div>
 
+      <div class="mobile-preview-bar" id="mobilePreviewBar">
+        <canvas id="miniPreviewCanvas" width="60" height="75" aria-hidden="true"></canvas>
+        <div class="mobile-preview-text">
+          <strong>Pratinjau langsung</strong>
+          <span id="mobilePreviewHint">Poster berubah saat Anda mengisi.</span>
+        </div>
+        <button type="button" class="btn-mini" onclick="lihatHasilStudio()">Lihat hasil</button>
+      </div>
+
+      <nav class="studio-stepper" id="studioStepper" aria-label="Langkah membuat konten">
+        <button type="button" class="studio-step-btn is-active" data-step-btn="1" onclick="gantiLangkahStudio(1)" aria-current="step"><span>1</span> Info</button>
+        <button type="button" class="studio-step-btn" data-step-btn="2" onclick="gantiLangkahStudio(2)"><span>2</span> Gaya</button>
+        <button type="button" class="studio-step-btn" data-step-btn="3" onclick="gantiLangkahStudio(3)"><span>3</span> Hasil</button>
+      </nav>
+
       <form id="campaignForm" onsubmit="jalankanGenerator(event)">
+        <div class="studio-step is-step-active" data-step="1">
         <div class="form-group">
-          <span class="form-label-text" id="lblTemplatePoster">Mode Harga</span>
+          <span class="form-label-text" id="lblTemplatePoster">Jenis Konten</span>
           <div class="segmented" role="radiogroup" aria-labelledby="lblTemplatePoster">
-            <button type="button" class="segmented-btn is-selected" data-template-poster="" role="radio" aria-checked="true" onclick="pilihModeTemplate('')">Harga Tunggal</button>
-            <button type="button" class="segmented-btn" data-template-poster="paket-harga" role="radio" aria-checked="false" onclick="pilihModeTemplate('paket-harga')">Multi-Paket</button>
+            <button type="button" class="segmented-btn is-selected" data-template-poster="" role="radio" aria-checked="true" onclick="pilihModeTemplate('')">Satu Harga</button>
+            <button type="button" class="segmented-btn" data-template-poster="paket-harga" role="radio" aria-checked="false" onclick="pilihModeTemplate('paket-harga')">Daftar Paket</button>
           </div>
           <input type="hidden" id="inpTemplatePoster" value="" />
           <input type="hidden" id="inpPaketTema" value="" />
@@ -201,13 +224,13 @@
 
         <div class="form-group">
           <label for="inpProduk" id="lblProduk">Nama Produk / Judul Promo *</label>
-          <input type="text" id="inpProduk" required placeholder="Contoh: Indibiz Paket 1 Gbps" />
+          <input type="text" id="inpProduk" required placeholder="Contoh: Kopi Susu Gula Aren" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
             <label for="inpHarga" id="lblHarga">Harga / Penawaran *</label>
-            <input type="text" id="inpHarga" required placeholder="Contoh: Rp299.000/bln" />
+            <input type="text" id="inpHarga" required placeholder="Contoh: Rp18.000" />
           </div>
           <div class="form-group">
             <label for="inpPeriode">Periode / Label Info</label>
@@ -216,10 +239,15 @@
         </div>
 
         <div class="form-group">
-          <label for="inpAudiens" id="lblAudiens">Target Audiens *</label>
+          <label for="inpAudiens" id="lblAudiens">Untuk Siapa? *</label>
           <input type="text" id="inpAudiens" required placeholder="Contoh: Mahasiswa, UMKM, Keluarga" />
         </div>
+        <div class="studio-step-nav">
+          <button type="button" class="btn-mini btn-accent" onclick="gantiLangkahStudio(2)">Lanjut: Gaya &amp; Visual &rarr;</button>
+        </div>
+        </div>
 
+        <div class="studio-step" data-step="2">
         <div class="form-row">
           <div class="form-group">
             <label for="inpBrand">Nama Brand (opsional)</label>
@@ -233,7 +261,7 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="inpPlatform">Platform Utama</label>
+            <label for="inpPlatform">Platform</label>
             <select id="inpPlatform">
               <option value="Instagram">Instagram (Feed / Story)</option>
               <option value="Facebook">Facebook Page</option>
@@ -241,7 +269,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="inpNada">Nada Bahasa</label>
+            <label for="inpNada">Gaya Bahasa</label>
             <select id="inpNada">
               <option value="Santai &amp; Ramah">Santai &amp; Ramah</option>
               <option value="Profesional &amp; Informatif">Profesional &amp; Informatif</option>
@@ -251,7 +279,7 @@
         </div>
 
         <div class="form-group" id="grupPalet">
-          <label for="inpTemplate">Palet Warna Awal Poster</label>
+          <label for="inpTemplate">Warna Poster</label>
           <select id="inpTemplate" onchange="renderVarianDariForm()">
             <option value="telkom-red">Crimson Promo</option>
             <option value="cyber-blue">Slate-Blue Tech</option>
@@ -260,7 +288,7 @@
         </div>
 
         <div class="form-group">
-          <label for="inpRasio">Rasio Poster</label>
+          <label for="inpRasio">Ukuran Poster</label>
           <select id="inpRasio" onchange="renderVarianDariForm()">
             <option value="feed">Feed 4:5 — 1080×1350</option>
             <option value="story">Story/Reels 9:16 — 1080×1920</option>
@@ -269,7 +297,7 @@
         </div>
 
         <div class="form-group photo-field" id="grupFoto">
-          <label for="inpFoto">Foto Produk (opsional, diproses di perangkat Anda)</label>
+          <label for="inpFoto">Foto Produk (opsional)</label>
           <div class="photo-row">
             <input type="file" id="inpFoto" class="visually-hidden" accept="image/*" onchange="tanganiFotoProduk(this)" />
             <label for="inpFoto" class="btn-mini file-picker-label">
@@ -285,7 +313,13 @@
           </div>
           <span class="foto-status" id="fotoStatus">Tanpa foto, poster memakai tipografi dan gradasi.</span>
         </div>
+        <div class="studio-step-nav">
+          <button type="button" class="btn-mini" onclick="gantiLangkahStudio(1)">&larr; Kembali</button>
+          <button type="button" class="btn-mini btn-accent" onclick="gantiLangkahStudio(3)">Lanjut: Jadwal &amp; Hasil &rarr;</button>
+        </div>
+        </div>
 
+        <div class="studio-step" data-step="3">
         <hr class="divider" />
 
         <div class="sub-head">
@@ -294,18 +328,27 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="inpTanggalTayang">Tanggal Publikasi *</label>
+            <label for="inpTanggalTayang">Tanggal Tayang *</label>
             <input type="date" id="inpTanggalTayang" required />
           </div>
           <div class="form-group">
-            <label for="inpPic">Penanggung Jawab (PIC)</label>
-            <input type="text" id="inpPic" placeholder="Nama PIC / tim Anda" />
+            <label for="inpPic">Penanggung Jawab</label>
+            <input type="text" id="inpPic" placeholder="Nama Anda / tim" />
           </div>
         </div>
 
-        <button type="submit" class="btn-generate" id="btnGenerate">
-          Generate Poster, Caption &amp; Jadwalkan
-        </button>
+        <label class="check-row" for="inpJadwalkanOtomatis">
+          <input type="checkbox" id="inpJadwalkanOtomatis" checked />
+          <span>Simpan juga ke kalender setelah dibuat</span>
+        </label>
+
+        <div class="studio-step-nav studio-step-nav-final">
+          <button type="button" class="btn-mini" onclick="gantiLangkahStudio(2)">&larr; Kembali</button>
+          <button type="submit" class="btn-generate" id="btnGenerate">
+            Buat Poster &amp; Caption
+          </button>
+        </div>
+        </div>
       </form>
     </section>
     
@@ -364,40 +407,40 @@
 
     <section class="app-page page-brand" data-page-section="brand" id="page-brand" hidden>
       <div class="page-head">
-        <p class="page-kicker">Brand Kit</p>
+        <p class="page-kicker">Identitas Usaha</p>
         <h2 class="page-title" id="judulHalamanBrand" tabindex="-1">Identitas merek Anda</h2>
         <p class="page-desc">Atur nama bisnis/instansi, warna, CTA, kontak, dan gaya bahasa di satu tempat. Isian ini menjadi konteks AI maupun engine lokal agar hasil tidak mengarang identitas.</p>
       </div>
       <div class="brand-layout">
 <section class="panel side-panel" id="brandKitPanel">
       <div class="panel-head">
-        <h2>Brand Kit</h2>
+        <h2>Identitas Usaha</h2>
       </div>
-      <p class="side-panel-desc">Identitas bisnis/instansi yang menjadi konteks AI dan mode demo agar hasil tidak mengarang. Bagian ini opsional dan terpisah dari brief kampanye.</p>
+      <p class="side-panel-desc">Nama bisnis, kontak, warna, dan gaya bahasa. Isian ini dipakai engine lokal dan AI agar hasil tidak mengarang identitas. Opsional.</p>
       <details class="settings-details" id="brandKitDetails" open>
           <summary>Identitas &amp; gaya bahasa <span class="settings-summary-note">opsional</span></summary>
           <div class="settings-body">
             <div class="form-group">
-              <label for="inpKategori">Kategori Bisnis / Instansi</label>
-              <input type="text" id="inpKategori" placeholder="Contoh: Kedai kopi, layanan internet, klinik" />
+              <label for="inpKategori">Jenis Usaha</label>
+              <input type="text" id="inpKategori" placeholder="Contoh: Kedai kopi, laundry, klinik" />
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label for="inpCta">CTA Default</label>
+                <label for="inpCta">Ajakan (CTA)</label>
                 <input type="text" id="inpCta" placeholder="Contoh: Pesan Sekarang →" />
               </div>
               <div class="form-group">
-                <label for="inpKontak">Handle / Kontak Publik</label>
-                <input type="text" id="inpKontak" placeholder="Contoh: @brandkamu / 08xx" />
+                <label for="inpKontak">Kontak Publik (WA/IG)</label>
+                <input type="text" id="inpKontak" placeholder="Contoh: 08xx / @brandkamu" />
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label for="inpWarnaUtama">Warna Utama Brand</label>
+                <label for="inpWarnaUtama">Warna Utama</label>
                 <input type="color" id="inpWarnaUtama" value="#7f1d1d" />
               </div>
               <div class="form-group">
-                <label for="inpWarnaAksen">Warna Aksen Brand</label>
+                <label for="inpWarnaAksen">Warna Aksen</label>
                 <input type="color" id="inpWarnaAksen" value="#f87171" />
               </div>
             </div>
@@ -405,6 +448,9 @@
               <input type="checkbox" id="inpPakaiWarnaBrand" />
               <span>Gunakan dua warna ini sebagai palet brand khusus</span>
             </label>
+            <details class="settings-details">
+              <summary>Pengaturan lanjutan <span class="settings-summary-note">warna dari logo, gaya bahasa, larangan</span></summary>
+              <div class="settings-body">
             <div class="form-group brand-color-extract">
               <label for="inpLogoWarna">Ambil Warna dari Logo / Foto</label>
               <div class="photo-row">
@@ -424,7 +470,9 @@
               <label for="inpLarangan">Larangan &amp; Klaim yang Harus Dihindari</label>
               <textarea id="inpLarangan" rows="2" maxlength="700" placeholder="Contoh: jangan klaim garansi seumur hidup; jangan sebut kompetitor..."></textarea>
             </div>
-            <p class="ai-note">Nama bisnis, kota, audiens, nada, palet awal, CTA, kontak, warna, contoh gaya, dan larangan di atas menjadi konteks prompt dan pengarah engine lokal.</p>
+              </div>
+            </details>
+            <p class="ai-note">Nama bisnis, kota, audiens, gaya bahasa, warna, kontak, dan larangan di atas menjadi konteks engine lokal maupun AI.</p>
           </div>
         </details>
     </section>
@@ -451,33 +499,33 @@
 
     <section class="app-page page-ai" data-page-section="ai" id="page-ai" hidden>
       <div class="page-head">
-        <p class="page-kicker">Mode Penggunaan</p>
-        <h2 class="page-title" id="judulHalamanAi" tabindex="-1">Pilih mode, lalu pilih AI</h2>
-        <p class="page-desc">DEMO dan WebLLM berjalan tanpa login. AI Text dan AI Image memakai kunci milik pemilik di server dan hanya untuk akun yang sudah masuk serta terdaftar.</p>
+        <p class="page-kicker">Tenaga AI</p>
+        <h2 class="page-title" id="judulHalamanAi" tabindex="-1">Pilih cara membuat konten</h2>
+        <p class="page-desc">Lokal berjalan tanpa login. AI di perangkat berjalan di browser Anda. AI sistem memakai kunci milik pemilik di server dan hanya untuk akun yang sudah masuk serta terdaftar.</p>
       </div>
 <section class="panel side-panel" id="aiProviderPanel">
       <div class="panel-head">
-        <h2>Mode &amp; Provider AI</h2>
+        <h2>Tenaga AI &amp; Provider</h2>
       </div>
-      <p class="side-panel-desc">Pilih mode dari dropdown. Untuk AI sistem, pilih provider dengan tombol Gunakan.</p>
+      <p class="side-panel-desc">Pilih cara membuat konten. Untuk AI sistem, pilih provider dengan tombol Gunakan.</p>
       <div class="form-group mode-select-group">
-        <label for="aiModeSelect">Mode Penggunaan</label>
+        <label for="aiModeSelect">Cara Membuat</label>
         <select id="aiModeSelect" onchange="ubahModePenggunaan(this.value)">
-          <option value="demo">DEMO — template lokal, tanpa AI</option>
-          <option value="webllm">WebLLM — AI lokal di browser, tanpa kunci</option>
-          <option value="text">AI Text Generate — caption &amp; brief dari AI sistem</option>
-          <option value="text-image">AI Text + Image Generate — latar AI + teks akurat</option>
-          <option value="full">FULL AI — teks dan gambar dari AI (eksperimental)</option>
+          <option value="demo">Lokal — cepat, tanpa AI</option>
+          <option value="webllm">AI di Perangkat (WebLLM) — tanpa kunci</option>
+          <option value="text">AI Sistem (teks) — caption &amp; brief</option>
+          <option value="text-image">AI Sistem (teks + gambar) — latar AI, teks akurat</option>
+          <option value="full">AI Penuh (eksperimental)</option>
         </select>
         <p class="ai-note" id="aiModeHint">DEMO aktif: poster dan caption dibuat engine lokal di browser ini.</p>
         <div class="mode-consequence is-info" id="aiModeConsequence" role="status" aria-live="polite">Tanpa login — semua dibuat di perangkat ini.</div>
       </div>
 
       <div class="webllm-card" id="webllmCard" hidden>
-        <h3 class="settings-subhead">WebLLM (bawaan sistem)</h3>
+        <h3 class="settings-subhead">AI di Perangkat (WebLLM)</h3>
         <p class="ai-note">WebLLM sudah tertanam di sistem — tidak ada kunci atau konfigurasi provider. Pilih ukuran model, lalu tekan Muat Model satu kali. Model berjalan lokal di GPU browser Anda; poster tetap digambar engine lokal.</p>
         <div class="form-group">
-          <label for="selWebllmModel">Ukuran Model WebLLM</label>
+          <label for="selWebllmModel">Ukuran Model</label>
           <select id="selWebllmModel" onchange="ubahModelWebllm(this.value)"></select>
         </div>
         <p class="ai-status" id="webllmStatus" aria-live="polite">Memeriksa dukungan WebGPU…</p>
@@ -618,9 +666,9 @@
 
         <section class="panel akun-panel">
           <div class="panel-head">
-              <h2>Penyimpanan Akun (Database)</h2>
+              <h2>Simpan di Akun</h2>
           </div>
-          <p class="side-panel-desc">Tindakan di bawah hanya bekerja setelah Anda masuk. Kunci provider AI dikelola pemilik di server dan tidak pernah masuk database akun.</p>
+          <p class="side-panel-desc">Data disimpan ke akun Anda, bukan ke perangkat ini saja. Kunci provider AI tetap di server dan tidak pernah masuk database akun.</p>
           <p class="sync-status" id="akunSyncStatus" aria-live="polite">Masuk untuk menyinkronkan data akun.</p>
           <div class="akun-brand-conflict" id="akunBrandKonflik" hidden>
             <p id="akunBrandKonflikText"></p>
@@ -629,34 +677,41 @@
               <button type="button" class="btn-mini" onclick="pertahankanBrandKitLokal()">Pertahankan Formulir Ini</button>
             </div>
           </div>
-          <div class="akun-actions akun-actions-stack">
-            <button type="button" class="btn-mini" id="btnSimpanBrandCloud" onclick="simpanBrandKitCloud()">Simpan Brand Kit Saat Ini ke Akun</button>
-            <button type="button" class="btn-mini" id="btnMuatBrandCloud" onclick="muatBrandKitCloud()">Muat Brand Kit Terakhir dari Akun</button>
-            <button type="button" class="btn-mini" id="btnSyncJadwalCloud" onclick="sinkronkanJadwalSekarang()">Sinkronkan Sekarang (dua arah)</button>
-            <button type="button" class="btn-mini" id="btnMuatJadwalCloud" onclick="muatJadwalCloud()">Muat Ulang Jadwal dari Akun (ganti lokal)</button>
-          </div>
-          <p class="ai-note">Saat masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis. Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal yang dihapus otomatis dari akun. Tombol “Muat Ulang” tetap meminta konfirmasi karena daftar lokal perangkat ini akan diganti.</p>
+          <details class="settings-details">
+            <summary>Opsi manual <span class="settings-summary-note">biasanya tidak perlu</span></summary>
+            <div class="settings-body">
+              <div class="akun-actions akun-actions-stack">
+                <button type="button" class="btn-mini" id="btnSimpanBrandCloud" onclick="simpanBrandKitCloud()">Simpan Brand Kit Saat Ini ke Akun</button>
+                <button type="button" class="btn-mini" id="btnMuatBrandCloud" onclick="muatBrandKitCloud()">Muat Brand Kit Terakhir dari Akun</button>
+                <button type="button" class="btn-mini" id="btnSyncJadwalCloud" onclick="sinkronkanJadwalSekarang()">Sinkronkan Sekarang (dua arah)</button>
+                <button type="button" class="btn-mini" id="btnMuatJadwalCloud" onclick="muatJadwalCloud()">Muat Ulang Jadwal dari Akun (ganti lokal)</button>
+              </div>
+              <p class="ai-note">Saat masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis. Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal yang dihapus otomatis dari akun. “Muat Ulang” meminta konfirmasi karena daftar lokal akan diganti.</p>
+            </div>
+          </details>
         </section>
 
         <section class="panel akun-panel akun-projects-panel">
           <div class="panel-head">
-                <h2>Riwayat Proyek &amp; Pengelolaan Data</h2>
+                <h2>Riwayat Proyek</h2>
           </div>
-          <p class="side-panel-desc">Setiap generate yang berhasil saat Anda masuk menyimpan satu baris proyek (termasuk thumbnail poster kecil bila tersedia). Muat kembali ke Studio, unduh seluruh data akun, atau hapus data.</p>
+          <p class="side-panel-desc">Setiap generate yang berhasil saat Anda masuk tersimpan di sini (termasuk thumbnail poster kecil bila tersedia). Muat kembali ke Studio, unduh data akun, atau hapus.</p>
           <div class="akun-actions">
             <button type="button" class="btn-mini" id="btnMuatProyekCloud" onclick="muatRiwayatProyekCloud()">Muat Riwayat Proyek</button>
-            <button type="button" class="btn-mini" id="btnEksporDataCloud" onclick="eksporDataAkunCloud()">Unduh Seluruh Data Akun (JSON)</button>
+            <button type="button" class="btn-mini" id="btnEksporDataCloud" onclick="eksporDataAkunCloud()">Unduh Data Akun (JSON)</button>
           </div>
           <p class="ai-status" id="akunProyekStatus" aria-live="polite">Riwayat proyek akun akan tampil di sini setelah dimuat.</p>
           <div class="akun-project-list" id="akunProjectList"></div>
-          <div class="akun-danger-zone">
-            <h3 class="settings-subhead">Zona berbahaya</h3>
-            <p class="ai-note">Hapus data cloud tetap menyisakan akun. Hapus akun permanen menghapus akun Supabase beserta seluruh datanya dan tidak dapat dibatalkan.</p>
-            <div class="akun-actions">
-              <button type="button" class="btn-mini btn-reset" id="btnHapusSemuaDataCloud" onclick="hapusSemuaDataCloud()">Hapus Semua Data Cloud</button>
-              <button type="button" class="btn-mini btn-reset" id="btnHapusAkunCloud" onclick="hapusAkunCloud()">Hapus Akun Permanen</button>
+          <details class="settings-details akun-danger-zone">
+            <summary>Kelola akun &amp; data <span class="settings-summary-note">hati-hati</span></summary>
+            <div class="settings-body">
+              <p class="ai-note">Hapus data cloud tetap menyisakan akun. Hapus akun permanen menghapus akun Supabase beserta seluruh datanya dan tidak dapat dibatalkan.</p>
+              <div class="akun-actions">
+                <button type="button" class="btn-mini btn-reset" id="btnHapusSemuaDataCloud" onclick="hapusSemuaDataCloud()">Hapus Semua Data Cloud</button>
+                <button type="button" class="btn-mini btn-reset" id="btnHapusAkunCloud" onclick="hapusAkunCloud()">Hapus Akun Permanen</button>
+              </div>
             </div>
-          </div>
+          </details>
         </section>
       </div>
     </section>
@@ -677,7 +732,7 @@
           <h3>Apa yang sedang Anda coba?</h3>
           <p>Content Automator berjalan langsung di browser Anda. Tanpa akun, poster dan caption dibuat engine lokal. Dengan AI sistem aktif (setelah masuk dan memilih provider), caption dan design brief dibuat provider AI, lalu teks produk/harga/CTA tetap ditimpakan secara akurat.</p>
           <p>Belum ada auto-posting ke Instagram, Facebook, atau TikTok pada versi ini.</p>
-          <p><span class="version-pill" id="versionPill">Trial Publik v2.22</span></p>
+          <p><span class="version-pill" id="versionPill">Trial Publik v2.24</span></p>
         </article>
         <article class="info-card">
           <h3>Privasi &amp; data</h3>
@@ -706,6 +761,25 @@
   
   </div>
 </div>
+
+<nav class="mobile-tabbar" aria-label="Navigasi cepat">
+  <a href="#studio" data-nav="studio" class="mobile-tab is-active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+    <span>Buat</span>
+  </a>
+  <a href="#jadwal" data-nav="jadwal" class="mobile-tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+    <span>Jadwal</span>
+  </a>
+  <a href="#akun" data-nav="akun" class="mobile-tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+    <span>Akun</span>
+  </a>
+  <button type="button" class="mobile-tab" onclick="bukaSidebarMobile()" aria-label="Buka menu lengkap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <span>Menu</span>
+  </button>
+</nav>
 
   <div class="toast-container" id="toastContainer"></div>
 

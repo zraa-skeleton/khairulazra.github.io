@@ -241,7 +241,10 @@
     }
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div style="color:#94a3b8;font-size:0.8rem;padding:0.5rem;">Belum ada jadwal konten pada tanggal ini.</div>`;
+      listEl.innerHTML =
+        schedules.length === 0
+          ? `<div class="queue-empty">Belum ada jadwal konten. <a href="#studio">Buat konten pertama Anda &rarr;</a></div>`
+          : `<div class="queue-empty">Tidak ada jadwal pada tanggal ini.</div>`;
       return;
     }
 

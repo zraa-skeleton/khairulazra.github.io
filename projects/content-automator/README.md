@@ -1,4 +1,4 @@
-# Content Automator - Trial Publik v2.23
+# Content Automator - Trial Publik v2.24
 
 Content Automator adalah halaman ujicoba publik untuk membuat poster media
 sosial, caption, design brief, dan antrean konten dari browser. Versi ini
@@ -143,6 +143,9 @@ Pratinjau prompt tetap tersedia di halaman Mode.
   yang dihapus otomatis dari akun, dan konflik dipertahankan di perangkat lalu
   dilaporkan. Brand Kit yang berbeda tidak ditimpa diam-diam: pengguna memilih
   versi akun atau versi lokal.
+- Aplikasi dapat dipasang di layar utama (PWA). Service worker hanya
+  menyimpan berkas aplikasi di browser agar bisa dibuka offline; ia tidak
+  mengunggah data pengguna ke mana pun.
 - Kunci provider AI tidak pernah berada di perangkat pengguna. Kunci hanya
   tersimpan sebagai secret Edge Function di Supabase; tidak masuk database,
   repository, atau ekspor.
@@ -162,6 +165,7 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `assets/js/layout-director.js` | Pemilihan layout otomatis berbasis isi brief + anti-berulang |
 | `assets/js/poster-engine.js` | Engine poster lokal: 14 layout template (termasuk Paket Harga generik; tema Indibiz dengan logo/5G statis hanya lewat preset `paketTema`), rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
 | `tests/paket.test.js` | Uji otomatis Node untuk parser/normalisasi Paket Harga (v2, legacy, periode, mata uang); lihat bagian Uji lokal |
+| `tests/sync.test.js` | Uji otomatis Node untuk aturan sinkronisasi: gabung jadwal per ID, konflik, deteksi salinan demo lama, dan perbandingan Brand Kit |
 | `assets/js/caption-engine.js` | Caption dan hashtag template lokal per platform, nada, brand, kota, CTA, dan kontak |
 | `assets/js/ai-provider.js` | Mode global, katalog provider AI sistem, pilihan provider aktif per akun, prompt builder Brand Kit, panggilan teks/gambar lewat Edge Function, validasi JSON, dan keamanan pesan error |
 | `assets/js/webllm-engine.js` | WebLLM bawaan: deteksi WebGPU, lazy-load model, caption + direktur desain tervalidasi |
@@ -173,6 +177,8 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `supabase/functions/ai-proxy/index.ts` | Edge Function: verifikasi akun + allowlist, lalu panggil Gemini/Groq/Hugging Face/Cloudflare dengan secret server |
 | `assets/js/app.js` | Orkestrasi live preview, routing halaman sidebar, Brand Kit, pengaturan AI, fallback berlapis, regenerate terpisah, galeri, unduhan, ekspor JSON, dan tema |
 | `assets/css/style.css` | Tema halaman dark/light dan seluruh gaya antarmuka |
+| `manifest.webmanifest` + `assets/icons/` | Manifest PWA dan ikon 192/512 untuk dipasang di layar utama Android |
+| `sw.js` | Service worker network-first: konten selalu segar saat online, tetap terbuka saat offline |
 | `backend/apps-script.js` | Arsip eksperimen backend pemilik; tidak terhubung ke UI publik v2.17 dan bukan fitur produksi |
 | `backend/n8n-workflow.json` | Arsip kerangka workflow eksperimen; tidak dipakai oleh UI publik v2.17 |
 | `PRIVACY.md` | Rincian data yang diproses lokal, dikirim ke Edge Function/provider, atau disimpan ke akun Supabase |
@@ -194,6 +200,13 @@ Uji visual poster (render kanvas) tidak terikat pada skrip Node; periksa
 manual lewat halaman Studio dan bandingkan rendering preset Indibiz dengan
 flyer acuan, serta satu skenario generik non-internet.
 
+## Pasang di Android (PWA)
+
+Buka halaman di Chrome Android, ketuk menu &#8942;, lalu pilih
+**Tambahkan ke layar utama**. Setelah dipasang, aplikasi terbuka tanpa address
+bar dan tetap bisa dibuka saat offline (kunjungan pertama tetap butuh internet
+agar service worker menyimpan cache).
+
 ## Backend eksperimen (arsip)
 
 Folder `backend/` masih dipertahankan sebagai arsip pengembangan pemilik,
@@ -202,7 +215,7 @@ tidak boleh dianggap sebagai fitur trial yang siap pakai. Integrasi publik
 v2.22 memakai Edge Function Supabase `ai-proxy` (di `supabase/functions/`) atau
 model lokal WebLLM; tidak ada endpoint webhook pemilik yang terekspos.
 
-## Batasan Trial Publik v2.23
+## Batasan Trial Publik v2.24
 
 - Poster tersedia dalam rasio Feed 4:5 (1080×1350) dan Story/Reels 9:16
   (1080×1920). Rasio 9:16 menyusun desain 4:5 di atas latar blur yang sama
@@ -391,6 +404,19 @@ Dokumen pendukung: [`PRIVACY.md`](PRIVACY.md),
   Pesan model gated kini menyertakan tautan model dan status auto/manual.
   Probe Hugging Face tidak lagi menolak akun yang sudah disetujui lisensi model
   gated; inference mini menjadi bukti aksesnya.
+- **v2.24 - UX mobile-first, Sync v1 &amp; PWA:** Studio di HP dipecah menjadi
+  tiga langkah (Info, Gaya, Hasil) dengan pratinjau poster lengket, bilah
+  navigasi bawah, dan tombol Generate yang dipisah dari opsi “Simpan ke
+  kalender”. Seluruh isian Studio/Identitas Usaha kini tersimpan otomatis dan
+  dipulihkan setelah refresh. Bahasa antarmuka disederhanakan (Identitas
+  Usaha, Tenaga AI, Gaya Bahasa, Ukuran Poster), halaman Akun dan Identitas
+  Usaha dirapikan dengan opsi teknis terlipat, contoh usaha cepat ditambahkan,
+  dan kalender kosong memberi ajakan membuat konten. Sinkronisasi akun
+  berjalan otomatis saat login: jadwal digabung per ID dengan `updatedAt`,
+  Brand Kit tidak ditimpa diam-diam, dan riwayat proyek langsung dimuat.
+  Aplikasi kini punya manifest + service worker sehingga bisa dipasang di
+  layar utama Android dan tetap terbuka saat offline. Jadwal demo bawaan
+  dihapus; salinan demo lama dibersihkan sekali di perangkat.
 - **v2.23 - Template Paket Harga universal + tema Indibiz:** layout baru
   `paket-harga` yang generik untuk semua bisnis (grid kartu paket, blok
   Ketentuan, dan kotak Hubungi Kami dari kontak Brand Kit; palet terang

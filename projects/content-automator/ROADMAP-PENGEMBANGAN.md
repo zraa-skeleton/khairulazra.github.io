@@ -130,6 +130,23 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ---
 
+## Fase I — UX mobile-first & PWA (dieksekusi 13 Des 2026)
+
+- [x] ~~Studio di HP dipecah 3 langkah (Info, Gaya, Hasil) dengan stepper dan validasi yang melompat ke langkah berisi field tidak valid~~
+- [x] ~~Pratinjau poster mini lengket di atas form HP; tombol “Lihat hasil” menuju output~~
+- [x] ~~Autosave seluruh isian Studio + Identitas Usaha dan pemulihan setelah refresh (dengan tombol Buang Draf)~~
+- [x] ~~Bilah navigasi bawah di HP: Buat, Jadwal, Akun, Menu~~
+- [x] ~~Tipografi mobile dinaikkan (input 16px, catatan ≥13px), target sentuh ≥44px, `100dvh` + safe-area~~
+- [x] ~~Generate dipisah dari jadwal: checkbox “Simpan juga ke kalender” dan pesan hasil yang mengikuti pilihan~~
+- [x] ~~Bahasa disederhanakan: Identitas Usaha, Tenaga AI, Gaya Bahasa, Ukuran Poster, Kontak Publik, dll.~~
+- [x] ~~Halaman Akun & Identitas Usaha dirapikan: opsi manual dan zona berbahaya terlipat~~
+- [x] ~~Contoh usaha cepat (“Coba contoh”) dan empty state kalender dengan ajakan membuat konten~~
+- [x] ~~PWA: manifest, ikon 192/512, service worker network-first, dan pendaftaran otomatis~~
+- [x] ~~Uji otomatis Sync + Paket tetap lulus; smoke test Chrome headless untuk HP/desktop, draf, stepper, tab bar, PWA, dan pemisahan jadwal~~
+- [ ] Uji ulang langsung di HP Android pengguna setelah perubahan ini (belum dilakukan)
+
+---
+
 ## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
 
 | Commit | Isi | Tanggal |

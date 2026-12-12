@@ -644,6 +644,32 @@
   // di tengah pengisian tidak menghilangkan ketikan. Dipulihkan sekali saat
   // halaman dibuka dengan pilihan jelas untuk membuangnya.
   const KUNCI_DRAF_PAKET = "ca_paket_draft_v1";
+  // Isian Studio & Identitas Usaha yang ikut dipulihkan setelah refresh.
+  const ID_DRAF_FORM = [
+    "inpProduk", "inpHarga", "inpPeriode", "inpAudiens", "inpBrand", "inpKota",
+    "inpPlatform", "inpNada", "inpTemplate", "inpRasio", "inpTanggalTayang",
+    "inpPic", "inpJadwalkanOtomatis", "inpKategori", "inpCta", "inpKontak",
+    "inpWarnaUtama", "inpWarnaAksen", "inpPakaiWarnaBrand", "inpContohGaya",
+    "inpLarangan"
+  ];
+  function ambilNilaiFormDraf() {
+    const hasil = {};
+    ID_DRAF_FORM.forEach((id) => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      hasil[id] = node.type === "checkbox" ? !!node.checked : node.value;
+    });
+    return hasil;
+  }
+  function terapkanNilaiFormDraf(map) {
+    if (!map || typeof map !== "object") return;
+    Object.keys(map).forEach((id) => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      if (node.type === "checkbox") node.checked = !!map[id];
+      else node.value = map[id];
+    });
+  }
   let timerDrafPaket = null;
   function simpanDrafPaket() {
     clearTimeout(timerDrafPaket);
@@ -662,6 +688,7 @@
             kota: nilaiInput("inpKota"),
             harga: nilaiInput("inpHarga"),
             periode: nilaiInput("inpPeriode"),
+            form: ambilNilaiFormDraf(),
             disimpanPada: Date.now()
           })
         );
@@ -676,7 +703,9 @@
     } catch (_) {}
     if (!draf) return;
     const adaIsi =
-      (Array.isArray(draf.paketHarga) && draf.paketHarga.length) || String(draf.produk || "").trim();
+      (Array.isArray(draf.paketHarga) && draf.paketHarga.length) ||
+      String(draf.produk || "").trim() ||
+      (draf.form && Object.keys(draf.form).some((k) => draf.form[k] && draf.form[k] !== ""));
     if (!adaIsi) return;
     const set = (id, v) => {
       const node = document.getElementById(id);
@@ -690,6 +719,7 @@
     set("inpPeriode", draf.periode);
     set("inpTemplatePoster", draf.templatePoster || "");
     set("inpPaketTema", draf.paketTema || "");
+    terapkanNilaiFormDraf(draf.form);
     renderBarisPaket(draf.paketHarga || [], draf.ketentuan || []);
     window.sinkronBarisKeTeks();
     if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
@@ -1729,6 +1759,23 @@
   function renderMainPoster(data, spec) {
     const useSpec = spec || (getSelectedVariant() && getSelectedVariant().spec) || window.PosterEngine.defaultSpec(data);
     window.PosterEngine.renderVariant(data, useSpec);
+    perbaruiMiniPreview();
+  }
+
+  // Salinan kecil poster untuk bilah pratinjau lengket di HP.
+  function perbaruiMiniPreview() {
+    const mini = document.getElementById("miniPreviewCanvas");
+    const utama = document.getElementById("posterCanvas");
+    if (!mini || !utama || !mini.getContext) return;
+    try {
+      const ctx = mini.getContext("2d");
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, mini.width, mini.height);
+      const rasio = Math.min(mini.width / utama.width, mini.height / utama.height);
+      const w = utama.width * rasio;
+      const h = utama.height * rasio;
+      ctx.drawImage(utama, (mini.width - w) / 2, (mini.height - h) / 2, w, h);
+    } catch (_) {}
   }
 
   function renderGallery(variants) {
@@ -1759,7 +1806,9 @@
   }
 
   function renderVarianPoster(data, directive) {
-    const semuaVarian = window.PosterEngine.generateVariants(data, 6, directive || null);
+    const jumlahVarian =
+      window.matchMedia && window.matchMedia("(max-width: 640px)").matches ? 4 : 6;
+    const semuaVarian = window.PosterEngine.generateVariants(data, jumlahVarian, directive || null);
     // Di mode Paket Harga hanya varian paket yang ditawarkan: varian generik
     // satu-harga akan membuang informasi multi-paket tanpa peringatan.
     const modePaket = !!(data && data.templatePoster === "paket-harga");
@@ -2141,8 +2190,14 @@
       const chosen = captionsResult[0];
       activeScheduleId = newId;
 
-      // Jadwal trial disimpan lokal. Metadata AI yang ikut disimpan hanya label
-      // provider/model dan ringkasan brief — tidak pernah API key atau prompt mentah.
+      // Jadwal trial disimpan lokal hanya bila pengguna memilihnya. Metadata AI
+      // yang ikut disimpan hanya label provider/model dan ringkasan brief —
+      // tidak pernah API key atau prompt mentah.
+      const jadwalkanOtomatis = !(
+        document.getElementById("inpJadwalkanOtomatis") &&
+        !document.getElementById("inpJadwalkanOtomatis").checked
+      );
+      if (jadwalkanOtomatis) {
       window.ContentScheduler.addOrUpdateSchedule({
         id: newId,
         tanggal: formData.tanggalTayang,
@@ -2172,6 +2227,12 @@
         status: "scheduled"
       });
       window.ContentScheduler.renderAllScheduler(formData.tanggalTayang);
+      } else {
+        activeScheduleId = null;
+      }
+      const infoJadwal = jadwalkanOtomatis
+        ? `Jadwal tersimpan untuk ${formData.tanggalTayang}.`
+        : "Tidak ditambahkan ke kalender.";
 
       // Fase C: bila pengguna masuk, simpan proyek ini ke akunnya juga.
       // Payload dibuat eksplisit dari field aman — tidak pernah berisi
@@ -2194,7 +2255,7 @@
           cta: formData.cta || "",
           kontak: formData.kontak || "",
           brandKit: formData.brandKit,
-          scheduleId: newId,
+          scheduleId: jadwalkanOtomatis ? newId : "",
           thumbnail: buatThumbnailPoster(240),
           tanggalTayang: formData.tanggalTayang,
           pic: formData.pic || "",
@@ -2232,30 +2293,30 @@
       }
 
       if (aiVisual.mode === "full") {
-        setPosterStatus("AI Penuh selesai — periksa nama, harga, dan CTA pada gambar karena teks dibuat model gambar. Jadwal tersimpan di kalender browser.");
+        setPosterStatus(`AI Penuh selesai — periksa nama, harga, dan CTA pada gambar karena teks dibuat model gambar. ${infoJadwal}`);
         showToast("AI Penuh selesai. Periksa teks pada gambar sebelum dipublikasikan.");
       } else if (aiVisual.mode === "visual") {
-        setPosterStatus(`AI Visual + Teks Akurat siap diunduh • Jadwal tersimpan di kalender browser untuk ${formData.tanggalTayang}.`);
+        setPosterStatus(`AI Visual + Teks Akurat siap diunduh • ${infoJadwal}`);
         showToast(aiCaptionMeta.providerLabel ? "Berhasil! Caption AI, visual AI, teks akurat, dan jadwal lokal telah dibuat." : "Berhasil! Visual AI dengan teks akurat dan jadwal lokal telah dibuat.");
       } else if (aiVisual.skippedPaket) {
-        setPosterStatus(`Template Paket Harga lokal siap diunduh — visual AI dilewati agar semua paket akurat • Jadwal tersimpan untuk ${formData.tanggalTayang}.`);
+        setPosterStatus(`Template Paket Harga lokal siap diunduh — visual AI dilewati agar semua paket akurat • ${infoJadwal}`);
         showToast("Berhasil! Template Paket Harga lokal dan jadwal telah dibuat. Caption tetap mengikuti mode AI yang dipilih.");
       } else if (aiCaptionMeta.providerLabel) {
         const rationaleSuffix =
           typeof layoutDirective !== "undefined" && layoutDirective && layoutDirective.rationale
             ? ` • Direktur desain: ${layoutDirective.rationale}`
             : "";
-        setPosterStatus(`Caption ${aiCaptionMeta.providerLabel} + poster lokal siap diunduh${rationaleSuffix} • Jadwal tersimpan untuk ${formData.tanggalTayang}.`);
+        setPosterStatus(`Caption ${aiCaptionMeta.providerLabel} + poster lokal siap diunduh${rationaleSuffix} • ${infoJadwal}`);
         showToast(`Berhasil! Caption ${aiCaptionMeta.providerLabel} dan poster lokal telah dibuat.`);
       } else {
-        setPosterStatus(`Poster lokal siap diunduh • Jadwal tersimpan di kalender browser untuk ${formData.tanggalTayang}.`);
+        setPosterStatus(`Poster lokal siap diunduh • ${infoJadwal}`);
         showToast("Berhasil! Poster lokal, 3 variasi caption & jadwal kalender browser telah dibuat.");
       }
     } finally {
       aiBusy = false;
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Generate Poster, Caption & Jadwalkan";
+        btn.textContent = "Buat Poster & Caption";
       }
     }
   };
@@ -2613,6 +2674,36 @@
     } catch (_) {}
   };
 
+  // Contoh netral untuk usaha kecil (bukan Telkom) agar pengguna awam bisa
+  // langsung melihat hasil tanpa mengisi semua field dari nol.
+  window.isiContohUmkm = function () {
+    const set = (id, v) => {
+      const node = document.getElementById(id);
+      if (node) node.value = v;
+    };
+    set("inpProduk", "Kopi Susu Gula Aren");
+    set("inpHarga", "Rp18.000");
+    set("inpPeriode", "");
+    set("inpAudiens", "Mahasiswa & pekerja kantor");
+    set("inpBrand", "Kopi Senja");
+    set("inpKota", "Pekanbaru");
+    set("inpKategori", "Kedai kopi");
+    set("inpCta", "Pesan sekarang →");
+    set("inpKontak", "@kopisenja / 0812-3456-7890");
+    set("inpPaketTema", "");
+    renderBarisPaket(
+      [
+        { label: "Kopi Susu", nilai: "1", satuan: "cup", harga: "18.000", mataUang: "Rp", periode: "/cup", catatan: "" },
+        { label: "Americano", nilai: "1", satuan: "cup", harga: "15.000", mataUang: "Rp", periode: "/cup", catatan: "" },
+        { label: "Bundle 2 Cup", nilai: "2", satuan: "cup", harga: "30.000", mataUang: "Rp", periode: "", catatan: "Hemat Rp3.000" }
+      ],
+      ["Harga belum termasuk pajak", "Buka 08.00–22.00"]
+    );
+    window.sinkronBarisKeTeks();
+    window.pilihModeTemplate("paket-harga");
+    showToast("Contoh usaha dimuat. Ubah nama, harga, dan kontak sesuai usaha Anda.");
+  };
+
   // --- Tema gelap/terang ---------------------------------------------------
   function temaAktif() {
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
@@ -2733,19 +2824,19 @@
   // --- Navigasi halaman aplikasi (sidebar + hash routing) -----------------
   const HALAMAN_APLIKASI = ["studio", "brand", "ai", "jadwal", "akun", "tentang"];
   const JUDUL_HALAMAN = {
-    studio: "Studio",
-    brand: "Brand Kit",
-    ai: "Mode",
+    studio: "Buat Konten",
+    brand: "Identitas Usaha",
+    ai: "Tenaga AI",
     jadwal: "Jadwal",
     akun: "Akun",
     tentang: "Tentang & Privasi"
   };
   const SUBJUDUL_HALAMAN = {
-    studio: "Brief, poster, dan caption dalam satu layar",
-    brand: "Identitas, warna, dan gaya bahasa merek",
-    ai: "AI sistem untuk akun terdaftar; DEMO & WebLLM tanpa login",
-    jadwal: "Kalender dan antrean konten lokal",
-    akun: "Masuk opsional — simpan data Anda ke akun database",
+    studio: "Isi singkat, pilih gaya, unduh hasilnya",
+    brand: "Nama, kontak, warna, dan gaya bahasa",
+    ai: "Lokal, AI di perangkat, atau AI sistem",
+    jadwal: "Kalender dan antrean konten",
+    akun: "Opsional — simpan dan sinkronkan data",
     tentang: "Kejujuran trial, privasi, dan roadmap"
   };
   const ALIAS_HALAMAN = {
@@ -2894,6 +2985,41 @@
   }
   window.perbaruiPratinjauBrand = perbaruiPratinjauBrand;
 
+  // --- Langkah Studio di HP -------------------------------------------------
+  // Di desktop semua langkah tampil sekaligus; kelas ini hanya berpengaruh di
+  // layar <860px lewat CSS.
+  function gantiLangkahStudio(step) {
+    const n = Math.min(3, Math.max(1, Number(step) || 1));
+    document.querySelectorAll(".studio-step").forEach((node) => {
+      node.classList.toggle("is-step-active", Number(node.getAttribute("data-step")) === n);
+    });
+    document.querySelectorAll("[data-step-btn]").forEach((btn) => {
+      const aktif = Number(btn.getAttribute("data-step-btn")) === n;
+      btn.classList.toggle("is-active", aktif);
+      if (aktif) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    });
+    const panel = document.querySelector(".page-studio .input-panel");
+    if (panel && window.matchMedia && window.matchMedia("(max-width: 860px)").matches) {
+      try {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (_) {
+        panel.scrollIntoView();
+      }
+    }
+  }
+  window.gantiLangkahStudio = gantiLangkahStudio;
+
+  window.lihatHasilStudio = function () {
+    const target = document.querySelector(".page-studio .output-panel");
+    if (!target) return;
+    try {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_) {
+      target.scrollIntoView();
+    }
+  };
+
   // --- Inisialisasi -------------------------------------------------------
 
   const hariIni = todayStr();
@@ -2939,6 +3065,28 @@
   );
   if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
   muatDrafPaket();
+
+  // Autosave seluruh isian Studio & Identitas Usaha (debounce ada di simpanDrafPaket).
+  ["campaignForm", "brandKitPanel"].forEach((id) => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.addEventListener("input", simpanDrafPaket);
+    node.addEventListener("change", simpanDrafPaket);
+  });
+  // Jika field wajib yang tersembunyi di langkah lain tidak valid, pindahkan
+  // pengguna ke langkah tersebut agar pesan validasi browser terlihat.
+  const formKampanye = document.getElementById("campaignForm");
+  if (formKampanye) {
+    formKampanye.addEventListener("invalid", (e) => {
+      const step = e.target.closest && e.target.closest(".studio-step");
+      if (step) gantiLangkahStudio(step.getAttribute("data-step"));
+    }, true);
+  }
+
+  // PWA: bisa dipasang di layar utama Android dan tetap terbuka saat offline.
+  if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 
   const initialData = bacaInputForm();
   renderVarianPoster(initialData);
