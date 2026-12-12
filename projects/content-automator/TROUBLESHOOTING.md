@@ -1,4 +1,4 @@
-# Troubleshooting — Content Automator (Trial Publik v2.22)
+# Troubleshooting — Content Automator (Trial Publik v2.23)
 
 Pesan error aplikasi sengaja dibedakan menurut penyebabnya. AI Text/Image kini
 memakai Edge Function `ai-proxy` di Supabase, jadi error bisa berasal dari
@@ -38,6 +38,18 @@ dengan prompt kecil dan melaporkan hasil nyata.
 | Unduh PNG/ZIP gagal | Canvas tercemar | Pilih varian poster lokal atau ulangi generate |
 
 Satu klik generate selalu membuat **satu gambar** untuk menghemat kuota.
+
+## Mode Paket Harga (Multi-Paket)
+
+| Gejala / pesan | Penyebab umum | Solusi |
+|---|---|---|
+| “Visual AI dilewati” / poster tetap template lokal | Memang disengaja di mode Multi-Paket agar semua paket akurat | Pakai mode Harga Tunggal bila ingin visual AI; caption AI tetap bisa dipakai di mode paket |
+| Harga di kartu tertulis `/bulan` padahal bukan langganan | Field Periode paket itu berisi `/bulan`, atau satuan Mbps/Gbps pada data lama disimpulkan `/bulan` | Kosongkan/ganti field Periode pada baris paketnya |
+| Harga termurah di caption tidak mengikuti kartu | Caption memakai paket dengan angka harga terkecil | Periksa angka Harga tiap baris (format ribuan tidak berpengaruh) |
+| “Baris belum lengkap — isi Harga…” | Ada baris tanpa Harga | Isi Harga atau hapus barisnya; Nilai boleh kosong |
+| Mode Teks tidak menghasilkan baris yang diharapkan | Format baris menyimpang | Format v2: `Label \| Nilai Satuan \| Harga Periode \| Catatan`; format lama `Nilai Satuan \| Harga \| Catatan` tetap diterima |
+| Logo Telkom/5G muncul padahal bisnis bukan Telkom | Tema Indibiz sedang aktif dari Preset/Brand Kit lama | Klik **Lepas Tema** pada chip tema di panel paket |
+| Kotak Hubungi Kami kosong | Kontak Brand Kit belum diisi | Isi Handle/Kontak di halaman Brand Kit, lalu muat ulang/simpan |
 
 ## Hugging Face
 

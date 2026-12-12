@@ -154,7 +154,8 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `assets/js/config.js` | Versi aplikasi, palet bawaan, jadwal contoh, kunci `localStorage`, dan tautan masukan |
 | `assets/js/color-utils.js` | Ekstraksi warna dominan dari logo/foto dan validasi/perbaikan kontras palet |
 | `assets/js/layout-director.js` | Pemilihan layout otomatis berbasis isi brief + anti-berulang |
-| `assets/js/poster-engine.js` | Engine poster lokal: 14 layout template (termasuk Paket Harga Indibiz dengan aset logo/5G statis), rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
+| `assets/js/poster-engine.js` | Engine poster lokal: 14 layout template (termasuk Paket Harga generik; tema Indibiz dengan logo/5G statis hanya lewat preset `paketTema`), rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
+| `tests/paket.test.js` | Uji otomatis Node untuk parser/normalisasi Paket Harga (v2, legacy, periode, mata uang); lihat bagian Uji lokal |
 | `assets/js/caption-engine.js` | Caption dan hashtag template lokal per platform, nada, brand, kota, CTA, dan kontak |
 | `assets/js/ai-provider.js` | Mode global, katalog provider AI sistem, pilihan provider aktif per akun, prompt builder Brand Kit, panggilan teks/gambar lewat Edge Function, validasi JSON, dan keamanan pesan error |
 | `assets/js/webllm-engine.js` | WebLLM bawaan: deteksi WebGPU, lazy-load model, caption + direktur desain tervalidasi |
@@ -170,6 +171,20 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `PRIVACY.md` | Rincian data yang diproses lokal, dikirim ke Edge Function/provider, atau disimpan ke akun Supabase |
 | `TROUBLESHOOTING.md` | Penanganan masalah akun/allowlist, provider AI, WebGPU/WebLLM, login, dan unduhan |
 | `AUDIT-FASE-E.md` | Audit Fase E: hasil pemeriksaan, temuan, dan checklist QA rilis v3.0 |
+
+## Uji lokal
+
+Dari folder `projects/content-automator/`:
+
+```powershell
+node --check assets/js/app.js
+node --check assets/js/poster-engine.js
+node tests/paket.test.js
+```
+
+Uji visual poster (render kanvas) tidak terikat pada skrip Node; periksa
+manual lewat halaman Studio dan bandingkan rendering preset Indibiz dengan
+flyer acuan, serta satu skenario generik non-internet.
 
 ## Backend eksperimen (arsip)
 
