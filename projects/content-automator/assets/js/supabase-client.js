@@ -312,11 +312,39 @@
 
   function perbaruiStatusSinkron(pesan, jenis) {
     const node = el("akunSyncStatus");
+    const chip = el("topbarStatus");
     if (!node) return;
     node.classList.remove("is-busy", "is-error", "is-ok");
+    if (chip) {
+      chip.classList.remove("is-busy", "is-error", "is-ok");
+      chip.hidden = !isSignedIn();
+    }
     if (!isSignedIn()) {
       node.textContent = "Masuk untuk menyinkronkan data akun.";
       return;
+    }
+    if (chip && typeof navigator !== "undefined" && navigator.onLine === false) {
+      chip.hidden = false;
+      chip.textContent = "Offline";
+      chip.title = "Offline: perubahan tetap tersimpan di perangkat ini.";
+      chip.classList.add("is-error");
+    } else if (chip && pesan && jenis === "busy") {
+      chip.hidden = false;
+      chip.textContent = "Menyinkronkan…";
+      chip.classList.add("is-busy");
+    } else if (chip && pesan && jenis === "error") {
+      chip.hidden = false;
+      chip.textContent = "Sinkron gagal";
+      chip.classList.add("is-error");
+    } else if (chip && statusSinkron.waktu) {
+      const d = new Date(statusSinkron.waktu);
+      const jam = isNaN(d.getTime())
+        ? ""
+        : d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      chip.hidden = false;
+      chip.textContent = jam ? "● " + jam : "● Akun";
+      chip.title = jam ? "Tersinkron dengan akun pukul " + jam : "Tersinkron dengan akun";
+      chip.classList.add("is-ok");
     }
     if (pesan) {
       node.textContent = pesan;
@@ -734,6 +762,8 @@
     }
     const keluarBtn = el("btnKeluarAkun");
     if (keluarBtn) keluarBtn.style.display = usr ? "" : "none";
+    const keluarBtn2 = el("btnKeluarAkunLainnya");
+    if (keluarBtn2) keluarBtn2.style.display = usr ? "" : "none";
     if (!usr) {
       sembunyikanKonflikBrand();
       perbaruiStatusSinkron();
@@ -857,11 +887,13 @@
     if (pakaiWarna) pakaiWarna.checked = !!data.useBrandColors;
     if (window.perbaruiPratinjauBrand) window.perbaruiPratinjauBrand();
     if (window.renderVarianDariForm) window.renderVarianDariForm();
+    if (window.tandaiBrandDirty) window.tandaiBrandDirty(false);
   }
 
   window.simpanBrandKitCloud = async function () {
     try {
       await withBusy("btnSimpanBrandCloud", "Menyimpan…", () => saveBrandKit(bacaBrandDariForm()));
+      if (window.tandaiBrandDirty) window.tandaiBrandDirty(false);
       statusSinkron.brand += 1;
       statusSinkron.waktu = new Date().toISOString();
       perbaruiStatusSinkron();
@@ -933,18 +965,32 @@
     return /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
   }
 
+  let filterProyekAktif = "";
+
   function renderProjectList(rows) {
     projectCache = Array.isArray(rows) ? rows : [];
+    gambarDaftarProyek();
+  }
+
+  function gambarDaftarProyek() {
     const wrap = el("akunProjectList");
     const status = el("akunProyekStatus");
     if (!wrap) return;
     wrap.innerHTML = "";
+    const tampil = projectCache.filter((row) => {
+      if (!filterProyekAktif) return true;
+      const data = row && row.data && typeof row.data === "object" ? row.data : {};
+      const teks = [row.title, data.produk, data.caption, data.harga, data.platform].join(" ").toLowerCase();
+      return teks.indexOf(filterProyekAktif) >= 0;
+    });
     if (status) {
       status.textContent = projectCache.length
-        ? projectCache.length + " proyek tersimpan di akun ini. Muat kembali ke Studio atau hapus per proyek."
+        ? filterProyekAktif
+          ? tampil.length + " dari " + projectCache.length + " proyek cocok dengan pencarian."
+          : projectCache.length + " proyek tersimpan di akun ini. Muat kembali ke Studio atau hapus per proyek."
         : "Belum ada proyek tersimpan di akun ini.";
     }
-    projectCache.forEach((row) => {
+    tampil.forEach((row) => {
       const data = row && row.data && typeof row.data === "object" ? row.data : {};
       const card = document.createElement("article");
       card.className = "akun-project-card";
@@ -1010,6 +1056,12 @@
       wrap.appendChild(card);
     });
   }
+
+  window.filterProyek = function () {
+    const inp = el("inpCariProyek");
+    filterProyekAktif = String(inp ? inp.value : "").toLowerCase().trim();
+    gambarDaftarProyek();
+  };
 
   window.muatRiwayatProyekCloud = async function (opts) {
     const silent = !!(opts && opts.silent);
@@ -1110,6 +1162,11 @@
     callAiProxy,
     updateUI
   };
+
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("online", () => perbaruiStatusSinkron());
+    window.addEventListener("offline", () => perbaruiStatusSinkron());
+  }
 
   updateUI();
   if (isConfigured() && session) {

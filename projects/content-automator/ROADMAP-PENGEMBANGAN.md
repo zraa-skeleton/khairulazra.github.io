@@ -147,6 +147,22 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ---
 
+## Fase J — Navigasi baru (Nav P0–P2, dieksekusi 13 Des 2026)
+
+- [x] ~~Back stack: `pushState` untuk navigasi programatik, tombol Kembali, hash routing tetap mendukung gestur Back Android~~
+- [x] ~~Tab bar HP: Buat · Proyek · Jadwal · Lainnya; hamburger/drawer tidak lagi dipakai di HP~~
+- [x] ~~Halaman Proyek dipisah dari Akun (riwayat, muat ke Studio, hapus, cari)~~
+- [x] ~~Halaman Lainnya: Identitas Usaha, Tenaga AI, Akun, Tema, Bantuan, Tentang, Masukan, Keluar~~
+- [x] ~~Sidebar desktop dikelompokkan Konten/Atur/Bantuan + CTA Buat Konten + kartu akun di kaki~~
+- [x] ~~Aksi per halaman di topbar (Buat, Simpan Identitas, Keluar)~~
+- [x] ~~Chip status sinkron/offline dan status akun di topbar~~
+- [x] ~~Dialog Bantuan + tur singkat, command palette `Ctrl/Cmd+K`, sheet Tenaga AI cepat~~
+- [x] ~~Pencarian di Proyek dan Jadwal; penanda perubahan Identitas Usaha yang belum disimpan~~
+- [x] ~~Smoke test Chrome headless HP/desktop: navigasi, dialog, palette, pencarian, dirty dot, tanpa error console~~
+- [ ] Uji ulang di HP Android pengguna setelah perubahan navigasi
+
+---
+
 ## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
 
 | Commit | Isi | Tanggal |

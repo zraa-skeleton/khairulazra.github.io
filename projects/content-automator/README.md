@@ -1,4 +1,4 @@
-# Content Automator - Trial Publik v2.24
+# Content Automator - Trial Publik v2.25
 
 Content Automator adalah halaman ujicoba publik untuk membuat poster media
 sosial, caption, design brief, dan antrean konten dari browser. Versi ini
@@ -215,7 +215,7 @@ tidak boleh dianggap sebagai fitur trial yang siap pakai. Integrasi publik
 v2.22 memakai Edge Function Supabase `ai-proxy` (di `supabase/functions/`) atau
 model lokal WebLLM; tidak ada endpoint webhook pemilik yang terekspos.
 
-## Batasan Trial Publik v2.24
+## Batasan Trial Publik v2.25
 
 - Poster tersedia dalam rasio Feed 4:5 (1080×1350) dan Story/Reels 9:16
   (1080×1920). Rasio 9:16 menyusun desain 4:5 di atas latar blur yang sama
@@ -404,6 +404,15 @@ Dokumen pendukung: [`PRIVACY.md`](PRIVACY.md),
   Pesan model gated kini menyertakan tautan model dan status auto/manual.
   Probe Hugging Face tidak lagi menolak akun yang sudah disetujui lisensi model
   gated; inference mini menjadi bukti aksesnya.
+- **v2.25 - Navigasi baru (Nav P0–P2):** IA dipisah menjadi **Buat · Proyek ·
+  Jadwal · Lainnya** di HP; Riwayat Proyek keluar dari halaman Akun menjadi
+  halaman sendiri; drawer hamburger diganti halaman “Lainnya” (tema, bantuan,
+  akun, tenaga AI, tentang). Sidebar desktop dikelompokkan (Konten/Atur/
+  Bantuan) dengan kartu akun di kaki. Tombol Kembali dan `pushState` memberi
+  riwayat navigasi; aksi per halaman muncul di topbar; chip status
+  sinkron/offline, dialog Bantuan, command palette `Ctrl/Cmd+K`, sheet Tenaga
+  AI cepat, pencarian di Proyek dan Jadwal, serta titik penanda Identitas
+  Usaha yang belum disimpan ke akun.
 - **v2.24 - UX mobile-first, Sync v1 &amp; PWA:** Studio di HP dipecah menjadi
   tiga langkah (Info, Gaya, Hasil) dengan pratinjau poster lengket, bilah
   navigasi bawah, dan tombol Generate yang dipisah dari opsi “Simpan ke

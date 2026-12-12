@@ -3,6 +3,7 @@
   const dates = window.ContentAutomatorDates || {};
   let schedules = [];
   let selectedDateFilter = "";
+  let filterTeks = "";
 
   // Bulan yang sedang ditampilkan kalender. Kosong = bulan ini.
   let viewYear = null;
@@ -230,9 +231,14 @@
     if (statTerjadwal) statTerjadwal.textContent = `${totalScheduled} Terjadwal`;
     if (statTayang) statTayang.textContent = `${totalPublished} Tayang`;
 
-    const filtered = selectedDateFilter
-      ? schedules.filter((s) => s.tanggal === selectedDateFilter)
-      : schedules;
+    const filtered = schedules.filter((item) => {
+      if (selectedDateFilter && item.tanggal !== selectedDateFilter) return false;
+      if (!filterTeks) return true;
+      return [item.produk, item.platform, item.caption, item.brand, item.pic]
+        .join(" ")
+        .toLowerCase()
+        .indexOf(filterTeks) >= 0;
+    });
 
     if (titleEl) {
       titleEl.textContent = selectedDateFilter
@@ -244,7 +250,9 @@
       listEl.innerHTML =
         schedules.length === 0
           ? `<div class="queue-empty">Belum ada jadwal konten. <a href="#studio">Buat konten pertama Anda &rarr;</a></div>`
-          : `<div class="queue-empty">Tidak ada jadwal pada tanggal ini.</div>`;
+          : filterTeks
+            ? `<div class="queue-empty">Tidak ada jadwal yang cocok dengan pencarian.</div>`
+            : `<div class="queue-empty">Tidak ada jadwal pada tanggal ini.</div>`;
       return;
     }
 
@@ -326,6 +334,11 @@
     return schedules;
   }
 
+  function setFilterTeks(teks) {
+    filterTeks = String(teks || "").toLowerCase().trim();
+    renderQueueList();
+  }
+
   window.ContentScheduler = {
     loadSchedules,
     replaceSchedules,
@@ -334,6 +347,7 @@
     updateScheduleFields,
     renderAllScheduler,
     getSchedules,
+    setFilterTeks,
     prevMonth,
     nextMonth,
     goToday

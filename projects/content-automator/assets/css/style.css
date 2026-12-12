@@ -2697,6 +2697,213 @@ button:disabled {
   }
 }
 
+/* === Navigasi baru, halaman Lainnya, dialog & command palette ========= */
+.topbar-back {
+  min-width: 2.5rem;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.topbar-status {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  padding: 0.28rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.topbar-status.is-ok {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+.topbar-status.is-busy {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+.topbar-status.is-error {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+#btnBantuanTopbar {
+  min-width: 2.4rem;
+  font-weight: 700;
+}
+
+.sidebar-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  margin: 0 0.1rem 0.35rem;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.sidebar-cta.is-active {
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35);
+}
+
+.sidebar-akun-card {
+  margin-top: 0.25rem;
+}
+
+.has-dot {
+  position: relative;
+}
+.has-dot::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
+
+@media (min-width: 861px) {
+  :root[data-sidebar="collapsed"] .sidebar-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar-title .subtitle {
+    display: none;
+  }
+}
+
+.lainnya-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem;
+  max-width: 640px;
+}
+
+.lainnya-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: left;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+.lainnya-item strong {
+  font-size: 0.9rem;
+}
+.lainnya-item span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.lainnya-item:hover {
+  border-color: var(--accent);
+}
+
+.mode-status-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.app-dialog {
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem;
+  width: min(440px, 92vw);
+}
+.app-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.app-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 0.8rem;
+}
+
+.bottom-sheet {
+  margin: auto auto 0;
+  width: min(520px, 100vw);
+  border-radius: 16px 16px 0 0;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.sheet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sheet-option {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.7rem 0.8rem;
+}
+.sheet-option span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.command-dialog {
+  width: min(560px, 94vw);
+  padding: 0.7rem;
+}
+.command-dialog input {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.command-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.command-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+}
+.command-item span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.command-item.is-active,
+.command-item:hover {
+  background: var(--bg-card);
+}
+
 /* === Studio mobile-first: stepper, pratinjau lengket, tab bar ========== */
 .mobile-preview-bar,
 .studio-stepper,
@@ -2729,6 +2936,15 @@ button:disabled {
   }
   .app-sidebar {
     height: 100dvh;
+  }
+  .app-topbar {
+    position: static;
+  }
+  .topbar-menu-btn {
+    display: none !important;
+  }
+  .sidebar-toggle-btn {
+    display: none;
   }
 
   .mobile-tabbar {
