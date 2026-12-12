@@ -358,15 +358,49 @@
     };
   }
 
+  // Daftar paket ringkas untuk konteks AI: caption boleh menyebut paket-paket
+  // ini apa adanya, tetapi tidak boleh mengarang atau mengubah isinya.
+  function daftarPaketFromData(data) {
+    const d = data || {};
+    const raw =
+      Array.isArray(d.paketHarga) && d.paketHarga.length
+        ? d.paketHarga
+        : d.brandKit && Array.isArray(d.brandKit.paketHarga)
+          ? d.brandKit.paketHarga
+          : [];
+    return raw
+      .filter((p) => p && (p.harga || p.nilai || p.kecepatan || p.label))
+      .slice(0, 12)
+      .map((p) => {
+        const label = safeString(p.label || "", 80);
+        const nilai = safeString(p.nilai || p.kecepatan || "", 60);
+        const satuan = safeString(p.satuan || "", 30);
+        const mu = safeString(p.mataUang || "Rp", 10) || "Rp";
+        let hargaBersih = safeString(p.harga || "", 60);
+        if (mu && hargaBersih.toLowerCase().startsWith(mu.toLowerCase())) {
+          hargaBersih = hargaBersih.slice(mu.length).trim();
+        }
+        let periode = safeString(p.periode || "", 20);
+        if (periode && !periode.startsWith("/")) periode = "/" + periode.replace(/^\//, "");
+        const hargaTeks = hargaBersih ? mu + hargaBersih + periode : "";
+        const nilaiTeks = [nilai, satuan].filter(Boolean).join(" ");
+        return safeString([label ? label + " —" : "", nilaiTeks, hargaTeks].filter(Boolean).join(" "), 180);
+      })
+      .filter(Boolean);
+  }
+
   function exactTextFromData(data) {
     const d = data || {};
+    const daftarPaket = daftarPaketFromData(d);
     return {
       produk: safeString(d.produk || "", 220),
       harga: safeString(d.harga || "", 140),
       periode: safeString(d.periode || "", 140),
       brand: safeString(d.brand || "", 120),
       cta: safeString(d.cta || (d.brandKit && d.brandKit.cta) || "", 120),
-      kontak: safeString(d.kontak || (d.brandKit && d.brandKit.kontak) || "", 160)
+      kontak: safeString(d.kontak || (d.brandKit && d.brandKit.kontak) || "", 160),
+      modePaket: d.templatePoster === "paket-harga" && daftarPaket.length > 0,
+      daftarPaket
     };
   }
 
@@ -415,12 +449,18 @@
       "Patuhi Brand Kit dan larangan pengguna. Bila Brand Kit kosong, pakai data yang tersedia tanpa menebak identitas bisnis."
     ].join("\n");
 
+    const paketNote =
+      context.teksPastiTidakBolehDiubah && context.teksPastiTidakBolehDiubah.modePaket
+        ? " Mode Multi-Paket aktif: daftarPaket pada teksPastiTidakBolehDiubah adalah satu-satunya daftar paket yang boleh disebut; jangan mengubah, menambah, atau mengurangi paket maupun harganya."
+        : "";
     const task =
       mode === "caption"
-        ? "Tugas: buat tepat 3 variasi caption untuk satu konten. Setiap caption harus menyebut produk dan harga secara akurat, sesuai audiens, platform, nada, contoh gaya bila ada, dan CTA/kontak bila diberikan. Hashtag harus relevan dengan brand, kategori, kota, dan produk."
+        ? "Tugas: buat tepat 3 variasi caption untuk satu konten. Setiap caption harus menyebut produk dan harga secara akurat, sesuai audiens, platform, nada, contoh gaya bila ada, dan CTA/kontak bila diberikan. Hashtag harus relevan dengan brand, kategori, kota, dan produk." +
+          paketNote
         : mode === "brief"
           ? "Tugas: buat satu design brief visual untuk poster. brief.visualPrompt harus dalam Bahasa Inggris yang jelas untuk model gambar, meminta latar/ilustrasi tanpa teks, huruf, angka, logo, atau watermark, dengan ruang bersih untuk headline dan kartu harga. brief.palette harus selaras dengan Brand Kit/petunjukPalet."
-          : "Tugas: buat tepat 3 variasi caption dan satu design brief visual dalam satu JSON. Caption harus menyebut produk dan harga secara akurat serta sesuai Brand Kit. brief.visualPrompt harus dalam Bahasa Inggris yang jelas untuk model gambar, meminta latar/ilustrasi tanpa teks, huruf, angka, logo, atau watermark, dengan ruang bersih untuk headline dan kartu harga. brief.palette harus selaras dengan Brand Kit/petunjukPalet.";
+          : "Tugas: buat tepat 3 variasi caption dan satu design brief visual dalam satu JSON. Caption harus menyebut produk dan harga secara akurat serta sesuai Brand Kit. brief.visualPrompt harus dalam Bahasa Inggris yang jelas untuk model gambar, meminta latar/ilustrasi tanpa teks, huruf, angka, logo, atau watermark, dengan ruang bersih untuk headline dan kartu harga. brief.palette harus selaras dengan Brand Kit/petunjukPalet." +
+            paketNote;
 
     const user = [
       `${task}`,

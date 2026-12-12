@@ -387,7 +387,9 @@ Dokumen pendukung: [`PRIVACY.md`](PRIVACY.md),
   diubah; textarea tetap tersedia sebagai Mode Teks (Lanjutan) format
   `Label | Nilai Satuan | Harga Periode | Catatan` yang tersinkron dua
   arah (format lama 3 segmen tetap diterima), dan galeri di mode ini
-  hanya menampilkan varian Paket Harga.
+  hanya menampilkan varian Paket Harga. Di mode ini visual AI dilewati
+  dengan pesan jelas (template lokal menjaga semua paket akurat), dan
+  caption lokal maupun prompt AI menerima daftar paket apa adanya.
   Paket/ketentuan ikut tersimpan di Brand Kit akun (`brand_kits.data`);
   seed siap jalan ada di `supabase/seed-brandkit-indibiz.sql`.
 - **v2.22 - Hugging Face: error dibedakan + probe berizin + saran fallback:**

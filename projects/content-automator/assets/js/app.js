@@ -1438,6 +1438,14 @@
 
   async function generateAiVisual(data, existingBrief, allowBriefCall) {
     const result = { mode: "local", brief: existingBrief || null, cancelled: false };
+    // Mode Paket Harga selalu memakai template lokal: layout AI satu-harga
+    // akan membuang informasi multi-paket dan berisiko salah baca angka.
+    // Lebih baik dilewati sejak awal daripada gambarnya dibuat lalu dibuang.
+    if (data && data.templatePoster === "paket-harga") {
+      result.skippedPaket = true;
+      setPosterSourceLabel("Template lokal (mode Paket Harga)");
+      return result;
+    }
     const desc = describeAi();
     if (!desc || desc.posterMode === "local") {
       setPosterSourceLabel("Template lokal");
@@ -1486,6 +1494,7 @@
   }
 
   function sisipkanVarianAI(data) {
+    if (data && data.templatePoster === "paket-harga") return null;
     if (!aiBackgroundSource) return null;
     const layoutId = aiPosterMeta && aiPosterMeta.posterMode === "full" ? "ai-penuh" : "ai-visual";
     const paletteId = (window.PosterEngine.defaultSpec(data) || {}).paletteId;
@@ -1958,8 +1967,14 @@
         sumberPoster: posterSourceLabel,
         providerAi: aiCaptionMeta.providerLabel || "",
         modelTeks: aiCaptionMeta.textModel || "",
-        providerGambar: aiPosterMeta ? aiPosterMeta.imageProviderLabel || aiPosterMeta.providerLabel : desc && desc.readyImage ? desc.imageProviderLabel : "",
-        modelGambar: aiPosterMeta ? aiPosterMeta.imageModel : desc && desc.readyImage ? desc.imageModel : "",
+        providerGambar: aiVisual.skippedPaket
+          ? ""
+          : aiPosterMeta
+            ? aiPosterMeta.imageProviderLabel || aiPosterMeta.providerLabel
+            : desc && desc.readyImage
+              ? desc.imageProviderLabel
+              : "",
+        modelGambar: aiVisual.skippedPaket ? "" : aiPosterMeta ? aiPosterMeta.imageModel : desc && desc.readyImage ? desc.imageModel : "",
         aiMood: aiBrief ? aiBrief.mood || "" : "",
         aiRationale: aiBrief ? aiBrief.rationale || "" : "",
         status: "scheduled"
@@ -2027,6 +2042,9 @@
       } else if (aiVisual.mode === "visual") {
         setPosterStatus(`AI Visual + Teks Akurat siap diunduh • Jadwal tersimpan di kalender browser untuk ${formData.tanggalTayang}.`);
         showToast(aiCaptionMeta.providerLabel ? "Berhasil! Caption AI, visual AI, teks akurat, dan jadwal lokal telah dibuat." : "Berhasil! Visual AI dengan teks akurat dan jadwal lokal telah dibuat.");
+      } else if (aiVisual.skippedPaket) {
+        setPosterStatus(`Template Paket Harga lokal siap diunduh — visual AI dilewati agar semua paket akurat • Jadwal tersimpan untuk ${formData.tanggalTayang}.`);
+        showToast("Berhasil! Template Paket Harga lokal dan jadwal telah dibuat. Caption tetap mengikuti mode AI yang dipilih.");
       } else if (aiCaptionMeta.providerLabel) {
         const rationaleSuffix =
           typeof layoutDirective !== "undefined" && layoutDirective && layoutDirective.rationale
@@ -2126,7 +2144,11 @@
         data.aiBackgroundSource = null;
         renderVarianPoster(data);
         setPosterSourceLabel(aiTextReady() ? "Poster lokal (caption AI sistem)" : "Template lokal");
-        showToast("Visual AI tidak tersedia — varian poster lokal baru dibuat.");
+        showToast(
+          visual.skippedPaket
+            ? "Mode Paket Harga memakai template lokal agar semua paket akurat — visual AI dilewati."
+            : "Visual AI tidak tersedia — varian poster lokal baru dibuat."
+        );
       }
     } finally {
       aiBusy = false;

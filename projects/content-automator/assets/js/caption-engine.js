@@ -31,6 +31,34 @@
       ? `Info lebih lanjut: ${kontak}${cta ? ` • ${cta}` : ""}!`
       : "Info pendaftaran & cek jangkauan wilayah: DM kami sekarang!";
 
+    // Mode Multi-Paket: caption memuat daftar paket aslinya, bukan hanya
+    // harga termurah sintetis. Di luar mode itu teks lama dipertahankan apa adanya.
+    const paketList = (Array.isArray(data.paketHarga) ? data.paketHarga : []).filter(
+      (p) => p && (p.harga || p.nilai || p.kecepatan || p.label)
+    );
+    const modePaket = data.templatePoster === "paket-harga" && paketList.length > 0;
+    function teksSatuPaket(p) {
+      const label = String(p.label || "").trim();
+      const nilai = String(p.nilai || p.kecepatan || "").trim();
+      const satuan = String(p.satuan || "").trim();
+      const mu = String(p.mataUang || "Rp").trim() || "Rp";
+      let hargaBersih = String(p.harga || "").trim();
+      if (mu && hargaBersih.toLowerCase().startsWith(mu.toLowerCase())) {
+        hargaBersih = hargaBersih.slice(mu.length).trim();
+      }
+      const periode = String(p.periode || "").trim();
+      const hargaTeks = hargaBersih ? mu + hargaBersih + periode : "";
+      const nilaiTeks = [nilai, satuan].filter(Boolean).join(" ");
+      return [label ? label + " —" : "", nilaiTeks, hargaTeks].filter(Boolean).join(" ").trim();
+    }
+    const daftarPaket = paketList.map((p, i) => `${i + 1}. ${teksSatuPaket(p)}`).join("\n");
+    const tengahA = modePaket
+      ? `Pilihan paket untuk ${audiens}:\n${daftarPaket}\n\nTinggal pilih yang paling sesuai dengan kebutuhan dan anggaran.`
+      : `Nikmati performa maksimal dengan penawaran ${harga} (${periode}). Dirancang khusus agar aktivitas harian maupun pekerjaan berjalan lancar tanpa hambatan.`;
+    const tengahB = modePaket
+      ? `Kami punya pilihan paket untuk semua kebutuhan:\n${daftarPaket}\n\n${audiens} bisa lebih fokus berkarya setiap saat.`
+      : `Dengan kualitas andal dan harga ${harga} selama ${periode}, ${audiens} bisa lebih fokus berkarya setiap saat.`;
+
     const isTelkom = /telkom|indihome/i.test(`${brand} ${produk}`);
     let hashtagBase;
     if (isTelkom) {
@@ -65,19 +93,21 @@
       {
         opsi: "Opsi A",
         gaya: "Hook & Manfaat Utama",
-        teks: `${salamA}\n\nNikmati performa maksimal dengan penawaran ${harga} (${periode}). Dirancang khusus agar aktivitas harian maupun pekerjaan berjalan lancar tanpa hambatan.\n\n${closingA}`,
+        teks: `${salamA}\n\n${tengahA}\n\n${closingA}`,
         hashtags: hashtagBase
       },
       {
         opsi: "Opsi B",
         gaya: "Problem - Solution",
-        teks: `Sering terganggu masalah yang sama setiap hari? Saatnya beralih ke ${produk}!\n\nDengan kualitas andal dan harga ${harga} selama ${periode}, ${audiens} bisa lebih fokus berkarya setiap saat.\n\nSimpan postingan ini dan bagikan ke rekan yang membutuhkan!`,
+        teks: `Sering terganggu masalah yang sama setiap hari? Saatnya beralih ke ${produk}!\n\n${tengahB}\n\nSimpan postingan ini dan bagikan ke rekan yang membutuhkan!`,
         hashtags: `${hashtagBase} #ProduktifTanpaBatas`
       },
       {
         opsi: "Opsi C",
         gaya: "Singkat, Padat & CTA",
-        teks: `${produk} — Cuma ${harga}! (${periode})\n\nPilihan cerdas untuk ${audiens} yang mengutamakan kecepatan, stabilitas, dan kemudahan layanan dalam satu paket.\n\n${closingC}`,
+        teks: modePaket
+          ? `${produk} — Mulai ${harga}! (${periode})\n\n${daftarPaket}\n\n${closingC}`
+          : `${produk} — Cuma ${harga}! (${periode})\n\nPilihan cerdas untuk ${audiens} yang mengutamakan kecepatan, stabilitas, dan kemudahan layanan dalam satu paket.\n\n${closingC}`,
         hashtags: `${hashtagBase} #InfoPromo`
       }
     ];
