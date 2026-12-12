@@ -92,8 +92,8 @@ Pratinjau prompt yang akan dikirim tersedia di bagian bawah halaman Mode.
     dibuat ulang terpisah dengan **Caption Baru**; visual dapat dibuat ulang
     terpisah dengan **Visual Baru**.
 11. Tandai konten *Sudah Tayang* setelah benar-benar diposting manual. Jadwal
-    juga dapat diekspor sebagai JSON atau dikembalikan ke data demo dengan
-    **Reset Demo**.
+    juga dapat diekspor sebagai JSON, dihapus per item, atau disinkronkan ke
+    akun (lihat halaman Akun).
 
 Tombol tema di header mengganti tema terang/gelap halaman. Pilihan tema
 tersimpan di browser; pengunjung baru mengikuti setelan sistem. Tema halaman
@@ -135,8 +135,14 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 
 - Login bersifat opsional untuk data lokal dan wajib untuk AI Text/Image
   sistem. Hanya akun yang diizinkan yang dapat memakai AI.
-- Jadwal demo, tema, riwayat layout, dan pilihan mode/model WebLLM disimpan di
-  `localStorage` browser perangkat pengguna.
+- Jadwal, tema, riwayat layout, dan pilihan mode/model WebLLM disimpan di
+  `localStorage` browser perangkat pengguna. Kalender mulai kosong; tidak ada
+  lagi jadwal contoh yang dibuat otomatis.
+- Setelah masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis.
+  Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal
+  yang dihapus otomatis dari akun, dan konflik dipertahankan di perangkat lalu
+  dilaporkan. Brand Kit yang berbeda tidak ditimpa diam-diam: pengguna memilih
+  versi akun atau versi lokal.
 - Kunci provider AI tidak pernah berada di perangkat pengguna. Kunci hanya
   tersimpan sebagai secret Edge Function di Supabase; tidak masuk database,
   repository, atau ekspor.
@@ -151,7 +157,7 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | File | Fungsi |
 |---|---|
 | `index.html` | App shell bersidebar: halaman Studio (form kampanye, galeri varian poster, caption), Brand Kit, Mode (dropdown mode + kartu provider AI + kartu WebLLM), Jadwal, Akun, dan Tentang & Privasi |
-| `assets/js/config.js` | Versi aplikasi, palet bawaan, jadwal contoh, kunci `localStorage`, dan tautan masukan |
+| `assets/js/config.js` | Versi aplikasi, palet bawaan, kunci `localStorage`, dan tautan masukan |
 | `assets/js/color-utils.js` | Ekstraksi warna dominan dari logo/foto dan validasi/perbaikan kontras palet |
 | `assets/js/layout-director.js` | Pemilihan layout otomatis berbasis isi brief + anti-berulang |
 | `assets/js/poster-engine.js` | Engine poster lokal: 14 layout template (termasuk Paket Harga generik; tema Indibiz dengan logo/5G statis hanya lewat preset `paketTema`), rasio Feed/Story, palet brand kustom terkontras, layout AI Visual/AI Penuh, varian otomatis, dan dukungan foto |
@@ -160,7 +166,8 @@ Pratinjau prompt tetap tersedia di halaman Mode.
 | `assets/js/ai-provider.js` | Mode global, katalog provider AI sistem, pilihan provider aktif per akun, prompt builder Brand Kit, panggilan teks/gambar lewat Edge Function, validasi JSON, dan keamanan pesan error |
 | `assets/js/webllm-engine.js` | WebLLM bawaan: deteksi WebGPU, lazy-load model, caption + direktur desain tervalidasi |
 | `assets/js/scheduler.js` | Kalender lokal, antrean konten, filter tanggal, status tayang, dan metadata sumber hasil |
-| `assets/js/supabase-client.js` | Fase C + AI sistem: sesi akun Supabase (Auth REST), sinkronisasi Brand Kit/jadwal/proyek ke PostgREST dengan RLS, katalog provider, cek allowlist, dan pemanggilan Edge Function `ai-proxy` |
+| `assets/js/sync-merge.js` | Aturan sinkronisasi murni: gabung jadwal per ID dengan `updatedAt`, deteksi salinan demo lama, dan perbandingan/ringkasan Brand Kit |
+| `assets/js/supabase-client.js` | Fase C + AI sistem: sesi akun Supabase (Auth REST), sinkronisasi otomatis Brand Kit/jadwal/proyek ke PostgREST dengan RLS, katalog provider, cek allowlist, dan pemanggilan Edge Function `ai-proxy` |
 | `supabase/schema.sql` | Skema database Fase C untuk dijalankan pemilik di SQL Editor Supabase (tabel, RLS, trigger, bucket privat) |
 | `supabase/managed-ai.sql` | Tabel katalog `ai_providers` + allowlist `app_access` untuk AI sistem (tanpa kunci) |
 | `supabase/functions/ai-proxy/index.ts` | Edge Function: verifikasi akun + allowlist, lalu panggil Gemini/Groq/Hugging Face/Cloudflare dengan secret server |
@@ -180,6 +187,7 @@ Dari folder `projects/content-automator/`:
 node --check assets/js/app.js
 node --check assets/js/poster-engine.js
 node tests/paket.test.js
+node tests/sync.test.js
 ```
 
 Uji visual poster (render kanvas) tidak terikat pada skrip Node; periksa

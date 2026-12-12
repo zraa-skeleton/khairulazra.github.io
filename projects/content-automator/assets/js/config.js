@@ -74,40 +74,8 @@
       }
     },
 
-    // Jadwal contoh dibuat relatif terhadap hari ini, supaya demo selalu
-    // terlihat segar kapan pun dibuka (tidak lagi terpaku ke Desember 2026).
-    DEFAULT_SCHEDULES: [
-      {
-        id: "SCH-101",
-        tanggal: tanggalRelatif(0),
-        platform: "Instagram",
-        produk: "IndiHome Paket 50 Mbps",
-        harga: "Rp299.000/bln",
-        pic: "Khairul Azra",
-        caption: "Wifi ngebut tanpa buffering untuk kerja & streaming seisi rumah! Mulai Rp299.000/bln. Daftar sekarang sebelum kuota promo habis! #IndiHome #TelkomIndonesia #InternetCepat",
-        status: "scheduled"
-      },
-      {
-        id: "SCH-102",
-        tanggal: tanggalRelatif(3),
-        platform: "Facebook",
-        produk: "Paket Bundling UMKM Digital",
-        harga: "Diskon 20%",
-        pic: "Tim Konten OJT",
-        caption: "Tingkatkan produktivitas bisnis UMKM Anda dengan koneksi stabil dan layanan cloud terintegrasi dari Telkom. Hubungi kami untuk konsultasi gratis! #UMKMDigital #TelkomPekanbaru",
-        status: "scheduled"
-      },
-      {
-        id: "SCH-103",
-        tanggal: tanggalRelatif(-2),
-        platform: "Instagram",
-        produk: "Promo Upgrade Speed",
-        harga: "Rp199.000/bln",
-        pic: "Tim Konten OJT",
-        caption: "Baru tayang: upgrade kecepatan tanpa ganti paket. Cek area Anda sekarang! #IndiHome #InternetCepat",
-        status: "published"
-      }
-    ]
+    // Kalender mulai kosong: tidak ada lagi jadwal contoh yang otomatis
+    // dibuat. Jadwal hanya berisi pekerjaan nyata pengguna (lokal/akun).
   };
 
   // Diekspos kecil-kecilan agar modul lain memakai format tanggal yang sama.

@@ -2613,17 +2613,6 @@
     } catch (_) {}
   };
 
-  window.resetDataDemo = function () {
-    const yakin = window.confirm(
-      "Reset semua jadwal di browser ini ke data demo awal?\nJadwal buatan Anda di perangkat ini akan hilang."
-    );
-    if (!yakin) return;
-    window.ContentScheduler.resetSchedules();
-    selectedCaptionIndex = 0;
-    activeScheduleId = null;
-    showToast("Data demo berhasil di-reset. Kalender kembali ke jadwal contoh.");
-  };
-
   // --- Tema gelap/terang ---------------------------------------------------
   function temaAktif() {
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
@@ -2935,6 +2924,12 @@
 
   window.ContentScheduler.loadSchedules();
   window.ContentScheduler.renderAllScheduler(hariIni);
+
+  // Sesi akun yang masih tersimpan: sinkronkan diam-diam setelah jadwal lokal
+  // siap, agar login tidak perlu menyinkronkan semuanya secara manual.
+  if (window.sinkronisasiAkunAwal) {
+    window.sinkronisasiAkunAwal({ diam: true }).catch(() => {});
+  }
 
   // Baris panel dibangun dari isi awal textarea preset sebelum render pertama,
   // agar bacaInputForm membaca struktur baris sebagai sumber utama.

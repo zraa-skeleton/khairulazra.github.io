@@ -16,11 +16,6 @@
     return `${now.getFullYear()}-${m}-${d}`;
   }
 
-  function copyDefaults() {
-    // Salin mendalam agar perubahan jadwal tidak mengubah objek config.
-    return JSON.parse(JSON.stringify(cfg.DEFAULT_SCHEDULES || []));
-  }
-
   function loadSchedules() {
     try {
       const raw = localStorage.getItem(cfg.STORAGE_SCHEDULE_KEY);
@@ -28,22 +23,34 @@
       if (Array.isArray(parsed)) {
         schedules = parsed;
       } else {
-        schedules = copyDefaults();
+        // Tidak ada lagi jadwal contoh: kalender mulai kosong sampai
+        // pengguna membuat jadwal sendiri atau memuatnya dari akun.
+        schedules = [];
         saveSchedules();
       }
     } catch (_) {
-      schedules = copyDefaults();
+      schedules = [];
     }
+    bersihkanDemoLama();
     return schedules;
   }
 
-  function resetSchedules() {
-    schedules = copyDefaults();
-    selectedDateFilter = "";
-    viewYear = null;
-    viewMonth = null;
-    saveSchedules();
-    renderAllScheduler(todayStr());
+  // Sekali per perangkat: buang salinan jadwal demo bawaan versi lama yang
+  // belum pernah diubah pengguna. Salinan yang sudah diedit tidak disentuh.
+  function bersihkanDemoLama() {
+    const KUNCI = "ca_demo_schedule_cleanup_v1";
+    try {
+      if (localStorage.getItem(KUNCI) === "1") return;
+      const merge = window.ContentSyncMerge;
+      if (merge && merge.adalahJadwalDemoLama) {
+        const sisa = schedules.filter((s) => !merge.adalahJadwalDemoLama(s));
+        if (sisa.length !== schedules.length) {
+          schedules = sisa;
+          saveSchedules();
+        }
+      }
+      localStorage.setItem(KUNCI, "1");
+    } catch (_) {}
   }
 
   function shiftMonth(delta) {
@@ -82,10 +89,11 @@
 
   function addOrUpdateSchedule(item) {
     const idx = schedules.findIndex((s) => s.id === item.id);
+    const sekarang = new Date().toISOString();
     if (idx >= 0) {
-      schedules[idx] = { ...schedules[idx], ...item };
+      schedules[idx] = { ...schedules[idx], ...item, updatedAt: sekarang };
     } else {
-      schedules.unshift(item);
+      schedules.unshift({ ...item, updatedAt: sekarang });
     }
     schedules.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
     saveSchedules();
@@ -99,7 +107,7 @@
   function updateScheduleFields(id, patch) {
     const target = schedules.find((s) => s.id === id);
     if (!target || !patch || typeof patch !== "object") return;
-    Object.assign(target, patch);
+    Object.assign(target, patch, { updatedAt: new Date().toISOString() });
     saveSchedules();
     renderAllScheduler();
   }
@@ -108,6 +116,7 @@
     const target = schedules.find((s) => s.id === id);
     if (!target) return;
     target.status = target.status === "published" ? "scheduled" : "published";
+    target.updatedAt = new Date().toISOString();
     saveSchedules();
     renderAllScheduler();
   }
@@ -316,7 +325,6 @@
 
   window.ContentScheduler = {
     loadSchedules,
-    resetSchedules,
     replaceSchedules,
     addOrUpdateSchedule,
     updateCaptionForSchedule,

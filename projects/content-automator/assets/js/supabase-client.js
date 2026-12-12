@@ -267,7 +267,8 @@
       brand: row.brand || "",
       pic: row.pic || "",
       caption: row.caption || "",
-      status: row.status || "scheduled"
+      status: row.status || "scheduled",
+      updatedAt: row.updated_at || ""
     });
   }
 
@@ -300,6 +301,166 @@
     const rows = await db("schedules?user_id=eq." + encodeURIComponent(getUser().id) + "&order=tanggal.asc", "GET");
     return (rows || []).filter((r) => r && r.schedule_id).map(rowToSchedule);
   }
+
+  // --- Sinkronisasi otomatis (Sync v1) ---------------------------------------
+  // Saat masuk (atau sesi dipulihkan), data akun ditarik lalu digabung dengan
+  // data perangkat. Tidak ada penghapusan otomatis dari akun; konflik jadwal
+  // dipertahankan di perangkat dan dilaporkan ke pengguna.
+  const statusSinkron = { jadwal: 0, proyek: 0, brand: 0, waktu: "" };
+  let sedangSinkron = false;
+  let brandKitAkunTerakhir = null;
+
+  function perbaruiStatusSinkron(pesan, jenis) {
+    const node = el("akunSyncStatus");
+    if (!node) return;
+    node.classList.remove("is-busy", "is-error", "is-ok");
+    if (!isSignedIn()) {
+      node.textContent = "Masuk untuk menyinkronkan data akun.";
+      return;
+    }
+    if (pesan) {
+      node.textContent = pesan;
+      if (jenis) node.classList.add("is-" + jenis);
+      return;
+    }
+    let jam = "";
+    if (statusSinkron.waktu) {
+      const d = new Date(statusSinkron.waktu);
+      if (!isNaN(d.getTime())) {
+        jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    node.textContent =
+      "Akun: " +
+      statusSinkron.jadwal +
+      " jadwal · " +
+      statusSinkron.proyek +
+      " proyek · " +
+      statusSinkron.brand +
+      " Brand Kit" +
+      (jam ? " · tersinkron " + jam : "");
+    node.classList.add("is-ok");
+  }
+
+  function tampilkanKonflikBrand(lokal, akun) {
+    brandKitAkunTerakhir = akun;
+    const box = el("akunBrandKonflik");
+    const text = el("akunBrandKonflikText");
+    const merge = window.ContentSyncMerge || {};
+    if (text) {
+      const ringkasAkun = merge.ringkasBrandKit ? merge.ringkasBrandKit(akun && akun.data) : (akun && akun.name) || "Brand Kit akun";
+      const ringkasLokal = merge.ringkasBrandKit ? merge.ringkasBrandKit(lokal) : "formulir ini";
+      text.textContent =
+        "Brand Kit di akun berbeda dari formulir ini. Akun: " + ringkasAkun + ". Lokal: " + ringkasLokal + ".";
+    }
+    if (box) box.hidden = false;
+  }
+
+  function sembunyikanKonflikBrand() {
+    brandKitAkunTerakhir = null;
+    const box = el("akunBrandKonflik");
+    if (box) box.hidden = true;
+  }
+
+  window.pakaiBrandKitAkun = function () {
+    if (!brandKitAkunTerakhir || !brandKitAkunTerakhir.data) return;
+    terapkanBrandKit(brandKitAkunTerakhir.data);
+    sembunyikanKonflikBrand();
+    toast("Brand Kit dari akun dipakai di formulir.");
+  };
+
+  window.pertahankanBrandKitLokal = function () {
+    sembunyikanKonflikBrand();
+    toast("Formulir dipertahankan. Simpan Brand Kit ke akun bila ingin menggantinya di sana.");
+  };
+
+  async function sinkronisasiAkun(opts) {
+    const diam = !!(opts && opts.diam);
+    if (!isConfigured() || !isSignedIn() || sedangSinkron) return null;
+    sedangSinkron = true;
+    perbaruiStatusSinkron("Menyinkronkan data akun…", "busy");
+    const ringkas = { jadwal: 0, proyek: 0, brand: 0, ditarik: 0, konflik: 0, demoDiabaikan: 0, error: "" };
+    try {
+      const merge = window.ContentSyncMerge || {};
+
+      // 1) Jadwal: tarik dari akun, gabung per ID, lalu dorong hasil gabungan.
+      const lokal = window.ContentScheduler ? window.ContentScheduler.getSchedules() : [];
+      const awan = await loadSchedulesCloud();
+      if (merge.gabungJadwal && window.ContentScheduler) {
+        const hasil = merge.gabungJadwal(lokal, awan);
+        window.ContentScheduler.replaceSchedules(hasil.daftar);
+        if (hasil.daftar.length) await syncSchedules(hasil.daftar);
+        ringkas.ditarik = hasil.ditarik;
+        ringkas.konflik = hasil.konflik;
+        ringkas.demoDiabaikan = hasil.demoDiabaikan;
+        ringkas.jadwal = hasil.daftar.length;
+      } else {
+        ringkas.jadwal = awan.length;
+      }
+
+      // 2) Brand Kit: muat otomatis bila formulir masih kosong. Bila keduanya
+      // berisi dan berbeda, tampilkan pilihan — jangan menimpa diam-diam.
+      const uid = encodeURIComponent(getUser().id);
+      const brandRows = await db(
+        "brand_kits?user_id=eq." + uid + "&select=id,name,data,created_at&order=created_at.desc",
+        "GET"
+      );
+      ringkas.brand = Array.isArray(brandRows) ? brandRows.length : 0;
+      const brandAkun = brandRows && brandRows[0];
+      if (brandAkun && brandAkun.data) {
+        const brandLokal = bacaBrandDariForm();
+        if (merge.brandLokalKosong && merge.brandLokalKosong(brandLokal)) {
+          terapkanBrandKit(brandAkun.data);
+          sembunyikanKonflikBrand();
+        } else if (merge.samaBrandKit && !merge.samaBrandKit(brandLokal, brandAkun.data)) {
+          tampilkanKonflikBrand(brandLokal, brandAkun);
+        } else {
+          sembunyikanKonflikBrand();
+        }
+      }
+
+      // 3) Riwayat proyek: langsung dimuat agar panel tidak kosong setelah masuk.
+      const proyek = await loadProjects();
+      renderProjectList(proyek);
+      ringkas.proyek = proyek.length;
+
+      statusSinkron.jadwal = ringkas.jadwal;
+      statusSinkron.proyek = ringkas.proyek;
+      statusSinkron.brand = ringkas.brand;
+      statusSinkron.waktu = new Date().toISOString();
+    } catch (err) {
+      ringkas.error = friendlyMessage(err, "Gagal menyinkronkan data akun.");
+      perbaruiStatusSinkron("Sinkron gagal: " + String(ringkas.error).slice(0, 120), "error");
+      if (!diam) toast(ringkas.error);
+    } finally {
+      sedangSinkron = false;
+    }
+    if (!ringkas.error) {
+      perbaruiStatusSinkron();
+      if (!diam) {
+        toast(
+          "Sinkron selesai: " +
+            ringkas.jadwal +
+            " jadwal, " +
+            ringkas.proyek +
+            " proyek, " +
+            ringkas.brand +
+            " Brand Kit." +
+            (ringkas.konflik
+              ? " " + ringkas.konflik + " jadwal berbeda dipertahankan versi perangkat ini."
+              : "")
+        );
+      }
+    }
+    return ringkas;
+  }
+
+  // Dipakai saat login dan saat sesi lama dipulihkan (app.js memanggil setelah
+  // jadwal lokal siap).
+  window.sinkronisasiAkunAwal = sinkronisasiAkun;
+  window.sinkronkanJadwalSekarang = function () {
+    return sinkronisasiAkun();
+  };
 
   async function saveProject(project) {
     requireReady();
@@ -573,6 +734,14 @@
     }
     const keluarBtn = el("btnKeluarAkun");
     if (keluarBtn) keluarBtn.style.display = usr ? "" : "none";
+    if (!usr) {
+      sembunyikanKonflikBrand();
+      perbaruiStatusSinkron();
+    } else if (!statusSinkron.waktu) {
+      perbaruiStatusSinkron("Sesi aktif. Menyiapkan sinkronisasi…");
+    } else {
+      perbaruiStatusSinkron();
+    }
   }
 
   async function withBusy(id, busyText, fn) {
@@ -605,6 +774,8 @@
     try {
       await withBusy("btnMasukAkun", "Masuk…", () => signIn(email, password));
       toast("Berhasil masuk sebagai " + email + ".");
+      // Sync v1: tarik + gabung data akun otomatis setelah login.
+      await sinkronisasiAkun();
     } catch (err) {
       toast(friendlyMessage(err, "Gagal masuk."));
     }
@@ -612,6 +783,11 @@
 
   window.keluarAkun = async function () {
     await signOut();
+    statusSinkron.jadwal = 0;
+    statusSinkron.proyek = 0;
+    statusSinkron.brand = 0;
+    statusSinkron.waktu = "";
+    perbaruiStatusSinkron();
     toast("Anda sudah keluar. Data lokal tetap ada di perangkat ini.");
   };
 
@@ -686,6 +862,10 @@
   window.simpanBrandKitCloud = async function () {
     try {
       await withBusy("btnSimpanBrandCloud", "Menyimpan…", () => saveBrandKit(bacaBrandDariForm()));
+      statusSinkron.brand += 1;
+      statusSinkron.waktu = new Date().toISOString();
+      perbaruiStatusSinkron();
+      sembunyikanKonflikBrand();
       toast("Brand Kit tersimpan ke akun Anda.");
     } catch (err) {
       toast(friendlyMessage(err, "Gagal menyimpan Brand Kit."));
@@ -706,19 +886,11 @@
     }
   };
 
-  window.sinkronkanJadwalCloud = async function () {
-    try {
-      const list = window.ContentScheduler ? window.ContentScheduler.getSchedules() : [];
-      const hasil = await withBusy("btnSyncJadwalCloud", "Menyinkronkan…", () => syncSchedules(list));
-      toast("Jadwal tersinkron ke akun: " + (hasil ? hasil.length : 0) + " item.");
-    } catch (err) {
-      toast(friendlyMessage(err, "Gagal menyinkronkan jadwal."));
-    }
-  };
-
   window.muatJadwalCloud = async function () {
     try {
-      const list = await withBusy("btnMuatJadwalCloud", "Memuat…", () => loadSchedulesCloud());
+      const merge = window.ContentSyncMerge || {};
+      const semua = await withBusy("btnMuatJadwalCloud", "Memuat…", () => loadSchedulesCloud());
+      const list = (semua || []).filter((s) => !(merge.adalahJadwalDemoLama && merge.adalahJadwalDemoLama(s)));
       if (!list.length) {
         toast("Belum ada jadwal tersimpan di akun ini.");
         return;
@@ -728,6 +900,9 @@
       if (window.ContentScheduler && window.ContentScheduler.replaceSchedules) {
         window.ContentScheduler.replaceSchedules(list);
       }
+      statusSinkron.jadwal = list.length;
+      statusSinkron.waktu = new Date().toISOString();
+      perbaruiStatusSinkron();
       toast("Jadwal dari akun dimuat: " + list.length + " item.");
     } catch (err) {
       toast(friendlyMessage(err, "Gagal memuat jadwal."));
@@ -877,6 +1052,11 @@
     try {
       await withBusy("btnHapusSemuaDataCloud", "Menghapus…", () => deleteAllCloudData());
       clearProjectList();
+      statusSinkron.jadwal = 0;
+      statusSinkron.proyek = 0;
+      statusSinkron.brand = 0;
+      statusSinkron.waktu = new Date().toISOString();
+      perbaruiStatusSinkron();
       const st = el("akunProyekStatus");
       if (st) st.textContent = "Semua data cloud sudah dihapus. Akun tetap aktif.";
       toast("Semua data cloud dihapus. Akun Anda tetap aktif.");

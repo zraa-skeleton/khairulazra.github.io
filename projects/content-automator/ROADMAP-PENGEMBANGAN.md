@@ -110,6 +110,18 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ## Fase H — Pertumbuhan (opsional, belum diputuskan)
 
+### Sync v1 — Sinkronisasi akun otomatis (diputuskan & dikerjakan 13 Des 2026)
+
+- [x] ~~Auto-sync saat login/sesi dipulihkan: tarik jadwal akun, gabung per ID dengan `updatedAt`, lalu dorong hasil gabungan tanpa menghapus apa pun dari akun~~
+- [x] ~~Status sinkronisasi akun di panel Akun (jumlah jadwal/proyek/Brand Kit + jam terakhir sinkron)~~
+- [x] ~~Riwayat proyek dimuat otomatis setelah masuk~~
+- [x] ~~Brand Kit: muat otomatis bila formulir kosong; bila berbeda, tampilkan pilihan “Pakai Brand Kit dari Akun” / “Pertahankan Formulir Ini” (tidak menimpa diam-diam)~~
+- [x] ~~Hapus jadwal demo bawaan dan bersihkan salinan demo lama di perangkat; salinan demo di akun diabaikan saat sinkron~~
+- [x] ~~Uji otomatis `tests/sync.test.js` untuk aturan gabung, konflik, deteksi demo, dan Brand Kit~~
+- [ ] Sync v2: dorong perubahan otomatis (debounce), antrean offline, tombstone penghapusan, dan indikator konflik dua arah
+
+### Fitur pertumbuhan lain
+
 - [ ] Pustaka preset lain selain Indibiz (starter UMKM/kuliner/kursus)
 - [ ] Unggah logo brand asli untuk header generik (bukan monogram teks)
 - [ ] Urutkan baris paket dengan drag (plus alternatif non-drag)

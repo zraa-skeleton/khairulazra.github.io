@@ -556,9 +556,6 @@
           <button type="button" class="btn-mini" id="btnEksporJadwal" onclick="eksporJadwalJSON()" title="Unduh salinan jadwal (JSON) dari browser ini">
             &#11015; Ekspor JSON
           </button>
-          <button type="button" class="btn-mini btn-reset" onclick="resetDataDemo()" title="Kembalikan jadwal ke data demo awal">
-            &#8635; Reset Demo
-          </button>
         </div>
       </div>
 
@@ -624,13 +621,21 @@
               <h2>Penyimpanan Akun (Database)</h2>
           </div>
           <p class="side-panel-desc">Tindakan di bawah hanya bekerja setelah Anda masuk. Kunci provider AI dikelola pemilik di server dan tidak pernah masuk database akun.</p>
+          <p class="sync-status" id="akunSyncStatus" aria-live="polite">Masuk untuk menyinkronkan data akun.</p>
+          <div class="akun-brand-conflict" id="akunBrandKonflik" hidden>
+            <p id="akunBrandKonflikText"></p>
+            <div class="akun-actions">
+              <button type="button" class="btn-mini btn-accent" onclick="pakaiBrandKitAkun()">Pakai Brand Kit dari Akun</button>
+              <button type="button" class="btn-mini" onclick="pertahankanBrandKitLokal()">Pertahankan Formulir Ini</button>
+            </div>
+          </div>
           <div class="akun-actions akun-actions-stack">
             <button type="button" class="btn-mini" id="btnSimpanBrandCloud" onclick="simpanBrandKitCloud()">Simpan Brand Kit Saat Ini ke Akun</button>
             <button type="button" class="btn-mini" id="btnMuatBrandCloud" onclick="muatBrandKitCloud()">Muat Brand Kit Terakhir dari Akun</button>
-            <button type="button" class="btn-mini" id="btnSyncJadwalCloud" onclick="sinkronkanJadwalCloud()">Sinkronkan Jadwal Lokal ke Akun</button>
-            <button type="button" class="btn-mini" id="btnMuatJadwalCloud" onclick="muatJadwalCloud()">Muat Jadwal dari Akun (ganti jadwal lokal)</button>
+            <button type="button" class="btn-mini" id="btnSyncJadwalCloud" onclick="sinkronkanJadwalSekarang()">Sinkronkan Sekarang (dua arah)</button>
+            <button type="button" class="btn-mini" id="btnMuatJadwalCloud" onclick="muatJadwalCloud()">Muat Ulang Jadwal dari Akun (ganti lokal)</button>
           </div>
-          <p class="ai-note">Sinkronisasi jadwal memperbarui baris yang sudah ada berdasarkan ID jadwal, bukan menggandakan. Memuat jadwal dari akun meminta konfirmasi karena daftar lokal perangkat ini akan diganti.</p>
+          <p class="ai-note">Saat masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis. Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal yang dihapus otomatis dari akun. Tombol “Muat Ulang” tetap meminta konfirmasi karena daftar lokal perangkat ini akan diganti.</p>
         </section>
 
         <section class="panel akun-panel akun-projects-panel">
@@ -711,6 +716,7 @@
   <script src="assets/js/caption-engine.js"></script>
   <script src="assets/js/ai-provider.js"></script>
   <script src="assets/js/webllm-engine.js"></script>
+  <script src="assets/js/sync-merge.js"></script>
   <script src="assets/js/scheduler.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/app.js"></script>
