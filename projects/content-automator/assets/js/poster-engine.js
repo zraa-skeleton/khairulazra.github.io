@@ -773,7 +773,7 @@
     // Catatan per paket sebagai poin-poin kecil. Ritme kartu dibuat rapat
     // agar dua poin catatan muat dalam tinggi kartu baris ganda (262-268px).
     let cy = divY + Math.round(24 * f);
-    const noteSize = Math.max(14, Math.round(16 * f));
+    const noteSize = Math.max(15, Math.round(17 * f));
     paket.catatanLines.slice(0, 3).forEach((line) => {
       if (cy > y + h - 10) return;
       cy = drawTextBlock(ctx, "• " + line, x + 14, cy, w - 26, {
@@ -804,11 +804,11 @@
       items.slice(c * perCol, (c + 1) * perCol).forEach((item, j) => {
         const i = c * perCol + j;
         if (cy > y + h - 22) return;
-        setFont(ctx, "700", 19, BODY_FONT);
+        setFont(ctx, "700", 20, BODY_FONT);
         ctx.fillStyle = pal.accent;
         ctx.fillText(String(i + 1) + ".", colX, cy + 19);
         cy = drawTextBlock(ctx, item, colX + 34, cy + 19, colW - 40, {
-          size: 19, minSize: 15, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.28, maxLines: 3, align: "left"
+          size: 20, minSize: 16, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.28, maxLines: 3, align: "left"
         }) + 9;
       });
       endY = Math.max(endY, cy);

@@ -48,6 +48,38 @@
   }
   window.showAppToast = showToast;
 
+  // Toast dengan aksi pulihkan (undo) untuk penghapusan baris, muat preset,
+  // dan pembuangan draf: pengguna selalu punya jalan kembali ±9 detik.
+  function showToastUrungkan(pesan, labelAksi, pulihkan) {
+    const container = document.getElementById("toastContainer");
+    if (!container) {
+      if (pulihkan) pulihkan();
+      return;
+    }
+    const el = document.createElement("div");
+    el.className = "toast";
+    const teks = document.createElement("span");
+    teks.textContent = pesan;
+    el.appendChild(teks);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-mini btn-accent toast-action";
+    btn.textContent = labelAksi;
+    let selesai = false;
+    const tutup = () => {
+      if (selesai) return;
+      selesai = true;
+      el.remove();
+    };
+    btn.addEventListener("click", () => {
+      tutup();
+      if (pulihkan) pulihkan();
+    });
+    el.appendChild(btn);
+    container.appendChild(el);
+    setTimeout(tutup, 9000);
+  }
+
   // Toast dengan satu tombol aksi (mis. "Pilih provider lain" ke halaman Mode)
   // supaya pengguna tidak perlu menebak harus ke mana setelah error.
   function showToastDenganAksi(pesan, labelAksi, halamanTujuan) {
@@ -412,11 +444,19 @@
 
     const hapus = buatTombolHapusPaket("Hapus paket ini");
     hapus.addEventListener("click", () => {
+      const snapPaket = bacaBarisPaket();
+      const snapKetentuan = bacaBarisKetentuan();
       row.remove();
       window.sinkronBarisKeTeks();
       perbaruiNomorBaris();
       perbaruiRingkasanPaket();
       jadwalkanPratinjauPaket();
+      showToastUrungkan("Paket dihapus.", "Urungkan", () => {
+        renderBarisPaket(snapPaket, snapKetentuan);
+        window.sinkronBarisKeTeks();
+        perbaruiRingkasanPaket();
+        jadwalkanPratinjauPaket();
+      });
     });
     main.appendChild(hapus);
     row.appendChild(main);
@@ -439,10 +479,18 @@
     row.appendChild(buatInputPaket("ketentuan-input", "Poin ketentuan…", teks || "", "Poin ketentuan"));
     const hapus = buatTombolHapusPaket("Hapus poin ketentuan ini");
     hapus.addEventListener("click", () => {
+      const snapPaket = bacaBarisPaket();
+      const snapKetentuan = bacaBarisKetentuan();
       row.remove();
       window.sinkronBarisKeTeks();
       perbaruiNomorBaris();
       jadwalkanPratinjauPaket();
+      showToastUrungkan("Poin ketentuan dihapus.", "Urungkan", () => {
+        renderBarisPaket(snapPaket, snapKetentuan);
+        window.sinkronBarisKeTeks();
+        perbaruiRingkasanPaket();
+        jadwalkanPratinjauPaket();
+      });
     });
     row.appendChild(hapus);
     return row;
@@ -502,14 +550,19 @@
       .filter(Boolean);
   }
 
-  function barisPaketInvalid() {
+  // Validasi bersifat pristine-aware (riset Baymard: hindari validasi dini):
+  // baris baru/kosong belum ditandai merah sampai Harga-nya disentuh pengguna
+  // atau tombol Pakai ditekan. Nilai utama opsional; wajib hanya Harga.
+  function daftarBarisInvalid() {
     const daftar = document.getElementById("daftarPaket");
-    if (!daftar) return 0;
-    // Nilai utama bersifat opsional (paket bisa berupa nama + harga saja);
-    // yang wajib hanya Harga.
-    return Array.from(daftar.querySelectorAll(".paket-row")).filter(
-      (row) => !nilaiBaris(row, "paket-harga")
-    ).length;
+    if (!daftar) return [];
+    return Array.from(daftar.querySelectorAll(".paket-row"))
+      .map((row, i) => ({ row, index: i }))
+      .filter(({ row }) => row.dataset.sentuhHarga === "1" && !nilaiBaris(row, "paket-harga"));
+  }
+
+  function barisPaketInvalid() {
+    return daftarBarisInvalid().length;
   }
 
   function perbaruiRingkasanPaket() {
@@ -526,15 +579,20 @@
     }
     Array.from(daftar.querySelectorAll(".paket-row")).forEach((row) => {
       const hargaKosong = !nilaiBaris(row, "paket-harga");
-      row.classList.toggle("paket-row-invalid", hargaKosong);
+      const tampilInvalid = row.dataset.sentuhHarga === "1" && hargaKosong;
+      row.classList.toggle("paket-row-invalid", tampilInvalid);
       const hEl = row.querySelector(".paket-harga");
-      if (hEl) hEl.setAttribute("aria-invalid", hargaKosong ? "true" : "false");
+      if (hEl) hEl.setAttribute("aria-invalid", tampilInvalid ? "true" : "false");
     });
     const validasi = document.getElementById("paketValidasi");
     if (validasi) {
       validasi.hidden = invalid === 0;
       if (invalid > 0) {
-        validasi.textContent = invalid + " baris belum lengkap — isi Harga pada setiap baris, atau hapus barisnya.";
+        const nomor = daftarBarisInvalid().map((e) => e.index + 1);
+        validasi.textContent =
+          nomor.length === 1
+            ? "Baris " + nomor[0] + ": Harga kosong — isi Harga atau hapus barisnya."
+            : "Baris " + nomor.join(", ") + ": Harga kosong — isi Harga atau hapus barisnya.";
       }
     }
     const btnPakai = document.getElementById("btnPakaiTemplatePaket");
@@ -571,6 +629,7 @@
     };
     set("inpPaketHarga", teksDariPaket(bacaBarisPaket()));
     set("inpKetentuan", teksDariKetentuan(bacaBarisKetentuan()));
+    simpanDrafPaket();
   };
 
   window.sinkronTeksKeBaris = function () {
@@ -578,7 +637,74 @@
       parsePaketDariTeks(nilaiInput("inpPaketHarga")),
       parseKetentuanDariTeks(nilaiInput("inpKetentuan"))
     );
+    simpanDrafPaket();
   };
+
+  // Draf panel tersimpan otomatis di localStorage perangkat ini agar refresh
+  // di tengah pengisian tidak menghilangkan ketikan. Dipulihkan sekali saat
+  // halaman dibuka dengan pilihan jelas untuk membuangnya.
+  const KUNCI_DRAF_PAKET = "ca_paket_draft_v1";
+  let timerDrafPaket = null;
+  function simpanDrafPaket() {
+    clearTimeout(timerDrafPaket);
+    timerDrafPaket = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          KUNCI_DRAF_PAKET,
+          JSON.stringify({
+            paketHarga: bacaBarisPaket(),
+            ketentuan: bacaBarisKetentuan(),
+            templatePoster: nilaiInput("inpTemplatePoster"),
+            paketTema: nilaiInput("inpPaketTema"),
+            produk: nilaiInput("inpProduk"),
+            audiens: nilaiInput("inpAudiens"),
+            brand: nilaiInput("inpBrand"),
+            kota: nilaiInput("inpKota"),
+            harga: nilaiInput("inpHarga"),
+            periode: nilaiInput("inpPeriode"),
+            disimpanPada: Date.now()
+          })
+        );
+      } catch (_) {}
+    }, 400);
+  }
+
+  function muatDrafPaket() {
+    let draf = null;
+    try {
+      draf = JSON.parse(localStorage.getItem(KUNCI_DRAF_PAKET) || "null");
+    } catch (_) {}
+    if (!draf) return;
+    const adaIsi =
+      (Array.isArray(draf.paketHarga) && draf.paketHarga.length) || String(draf.produk || "").trim();
+    if (!adaIsi) return;
+    const set = (id, v) => {
+      const node = document.getElementById(id);
+      if (node && v != null) node.value = v;
+    };
+    set("inpProduk", draf.produk);
+    set("inpAudiens", draf.audiens);
+    set("inpBrand", draf.brand);
+    set("inpKota", draf.kota);
+    set("inpHarga", draf.harga);
+    set("inpPeriode", draf.periode);
+    set("inpTemplatePoster", draf.templatePoster || "");
+    set("inpPaketTema", draf.paketTema || "");
+    renderBarisPaket(draf.paketHarga || [], draf.ketentuan || []);
+    window.sinkronBarisKeTeks();
+    if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
+    showToastUrungkan("Draf paket sebelumnya dipulihkan.", "Buang Draf", () => {
+      clearTimeout(timerDrafPaket);
+      renderBarisPaket([], []);
+      window.sinkronBarisKeTeks();
+      clearTimeout(timerDrafPaket);
+      try {
+        localStorage.removeItem(KUNCI_DRAF_PAKET);
+      } catch (_) {}
+      perbaruiRingkasanPaket();
+      if (window.renderVarianDariForm) window.renderVarianDariForm();
+    });
+  }
 
   window.tambahPaketBaris = function (data) {
     const daftar = document.getElementById("daftarPaket");
@@ -610,20 +736,47 @@
   }
 
   window.terapkanTemplatePaket = function () {
+    // Menekan tombol menerapkan menandai semua baris sebagai "disentuh":
+    // mulai titik ini validasi penuh berlaku dan pesan menunjuk barisnya.
+    const daftar = document.getElementById("daftarPaket");
+    if (daftar) {
+      Array.from(daftar.querySelectorAll(".paket-row")).forEach((row) => {
+        row.dataset.sentuhHarga = "1";
+      });
+    }
+    perbaruiRingkasanPaket();
     const valid = bacaBarisPaket();
-    const invalid = barisPaketInvalid();
-    if (!valid.length || invalid > 0) {
-      showToast("Lengkapi Harga pada setiap baris paket, atau hapus baris yang kosong.");
-      const daftar = document.getElementById("daftarPaket");
+    const invalidList = daftarBarisInvalid();
+    if (!valid.length || invalidList.length > 0) {
+      const nomor = invalidList.length ? invalidList[0].index + 1 : null;
+      showToast(
+        nomor
+          ? "Baris " + nomor + ": Harga kosong — lengkapi atau hapus barisnya."
+          : "Belum ada paket — isi minimal satu baris paket dulu."
+      );
       const target = daftar && daftar.querySelector(".paket-row-invalid .paket-harga");
       if (target) target.focus();
       return;
     }
     window.sinkronBarisKeTeks();
     window.pilihModeTemplate("paket-harga");
+    window.ciutkanPanelPaket(true);
     showToast("Template Paket Harga diterapkan — " + valid.length + " paket ditampilkan pada poster.");
     const canvas = document.getElementById("posterCanvas");
     if (canvas && canvas.scrollIntoView) canvas.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (canvas && canvas.focus) canvas.focus({ preventScroll: true });
+  };
+
+  window.ciutkanPanelPaket = function (target) {
+    const panel = document.getElementById("panelPaketHarga");
+    if (!panel) return;
+    const ciut = typeof target === "boolean" ? target : !panel.classList.contains("paket-panel-ciut");
+    panel.classList.toggle("paket-panel-ciut", ciut);
+    const btn = document.getElementById("btnCiutkanPanel");
+    if (btn) {
+      btn.textContent = ciut ? "Ubah Paket" : "Ciutkan";
+      btn.setAttribute("aria-expanded", String(!ciut));
+    }
   };
 
   // Adaptasi form saat mode paket aktif (conditional disclosure): header
@@ -637,7 +790,23 @@
       const aktif = btn.getAttribute("data-template-poster") === nilai;
       btn.classList.toggle("is-selected", aktif);
       btn.setAttribute("aria-checked", aktif ? "true" : "false");
+      // Pola radiogroup: satu tab stop untuk grup, panah untuk berpindah.
+      btn.tabIndex = aktif ? 0 : -1;
     });
+
+    const catatanRasio = document.getElementById("catatanRasioPaket");
+    if (catatanRasio) catatanRasio.hidden = !paket;
+
+    const produkEl = document.getElementById("inpProduk");
+    if (produkEl) {
+      produkEl.placeholder = paket ? "Contoh: Penawaran Paket Bulan Ini" : "Contoh: Indibiz Paket 1 Gbps";
+    }
+    const audiensEl = document.getElementById("inpAudiens");
+    if (audiensEl) {
+      audiensEl.placeholder = paket
+        ? "Contoh: Untuk keluarga dan tim kantor"
+        : "Contoh: Mahasiswa, UMKM, Keluarga";
+    }
 
     const panel = document.getElementById("panelPaketHarga");
     if (panel) panel.hidden = !paket;
@@ -695,6 +864,7 @@
     const sel = document.getElementById("inpTemplatePoster");
     if (sel) sel.value = nilai || "";
     window.perbaruiValidasiTemplatePaket();
+    simpanDrafPaket();
     if (window.renderVarianDariForm) window.renderVarianDariForm();
     // Panel editor kini tepat di bawah segmented di puncak form; geser ke
     // tampilan terdekat sebagai umpan balik pilihan Multi-Paket.
@@ -712,6 +882,16 @@
       const node = document.getElementById(id);
       if (node) node.value = v;
     };
+    // Snapshot keadaan sebelum preset menimpa, agar pengguna bisa urungkan.
+    const snapshot = {
+      paket: bacaBarisPaket(),
+      ketentuan: bacaBarisKetentuan(),
+      brand: nilaiInput("inpBrand"),
+      produk: nilaiInput("inpProduk"),
+      audiens: nilaiInput("inpAudiens"),
+      tema: nilaiInput("inpPaketTema"),
+      templatePoster: nilaiInput("inpTemplatePoster")
+    };
     set("inpPaketHarga", teksDariPaket(PRESET_PAKET_INDIBIZ));
     set("inpKetentuan", PRESET_KETENTUAN_INDIBIZ.join("\n"));
     renderBarisPaket(PRESET_PAKET_INDIBIZ, PRESET_KETENTUAN_INDIBIZ);
@@ -720,13 +900,22 @@
     set("inpAudiens", "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!");
     set("inpPaketTema", "indibiz");
     window.pilihModeTemplate("paket-harga");
-    showToast("Preset Indibiz (Telkom) diterapkan: tema, logo, dan 6 paket terisi. Semua tetap bisa diubah per baris.");
+    showToastUrungkan("Preset Indibiz (Telkom) diterapkan: tema, logo, dan 6 paket terisi.", "Urungkan", () => {
+      set("inpBrand", snapshot.brand);
+      set("inpProduk", snapshot.produk);
+      set("inpAudiens", snapshot.audiens);
+      set("inpPaketTema", snapshot.tema);
+      renderBarisPaket(snapshot.paket, snapshot.ketentuan);
+      window.sinkronBarisKeTeks();
+      window.pilihModeTemplate(snapshot.templatePoster || "");
+    });
   };
 
   window.lepasTemaPaket = function () {
     const temaEl = document.getElementById("inpPaketTema");
     if (temaEl) temaEl.value = "";
     window.perbaruiValidasiTemplatePaket();
+    simpanDrafPaket();
     if (window.renderVarianDariForm) window.renderVarianDariForm();
     showToast("Tema Indibiz dilepas — isi paket tetap, tampilan kini mengikuti brand dan palet Anda.");
   };
@@ -1641,8 +1830,11 @@
       if (typeof console !== "undefined" && console.error) {
         console.error("[ContentAutomator] Gagal menyinkronkan proyek ke akun:", (err && (err.userMessage || err.message)) || err);
       }
+      const detailSinkron = String((err && (err.userMessage || err.message)) || "").trim();
       showToastDenganAksi(
-        "Perubahan belum tersinkron ke akun. Data di perangkat ini tetap yang terbaru.",
+        "Perubahan belum tersinkron ke akun." +
+          (detailSinkron ? " (" + detailSinkron.slice(0, 140) + ")" : "") +
+          " Data di perangkat ini tetap yang terbaru.",
         "Ke halaman Akun",
         "akun"
       );
@@ -2028,8 +2220,11 @@
             if (typeof console !== "undefined" && console.error) {
               console.error("[ContentAutomator] Gagal menyimpan proyek ke akun:", (err && (err.userMessage || err.message)) || err);
             }
+            const detailSimpan = String((err && (err.userMessage || err.message)) || "").trim();
             showToastDenganAksi(
-              "Gagal menyimpan proyek ke akun. Data lokal tetap ada di browser ini.",
+              "Gagal menyimpan proyek ke akun." +
+                (detailSimpan ? " (" + detailSimpan.slice(0, 140) + ")" : "") +
+                " Data lokal tetap ada di browser ini.",
               "Ke halaman Akun",
               "akun"
             );
@@ -2748,6 +2943,7 @@
     parseKetentuanDariTeks(nilaiInput("inpKetentuan"))
   );
   if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
+  muatDrafPaket();
 
   const initialData = bacaInputForm();
   renderVarianPoster(initialData);
@@ -2815,13 +3011,45 @@
   // input Mode Teks -> bangun ulang baris. Keduanya memicu live preview yang sama.
   const daftarPaketEl = document.getElementById("daftarPaket");
   if (daftarPaketEl) {
-    const tanganiBaris = () => {
+    const tanganiBaris = (e) => {
+      // Validasi pristine: baris baru ditandai "disentuh" hanya ketika
+      // Harga-nya mulai diketik/ditinggalkan, bukan sejak panel dibuka.
+      if (e && e.target && e.target.classList && e.target.classList.contains("paket-harga")) {
+        const row = e.target.closest(".paket-row");
+        if (row) row.dataset.sentuhHarga = "1";
+      }
       window.sinkronBarisKeTeks();
       perbaruiRingkasanPaket();
       jadwalkanPratinjau();
     };
     daftarPaketEl.addEventListener("input", tanganiBaris);
     daftarPaketEl.addEventListener("change", tanganiBaris);
+    daftarPaketEl.addEventListener("focusout", (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("paket-harga")) {
+        const row = e.target.closest(".paket-row");
+        if (row) row.dataset.sentuhHarga = "1";
+        perbaruiRingkasanPaket();
+      }
+    });
+  }
+  // Segmented Mode Harga mengikuti pola radiogroup: satu tab stop (tabIndex
+  // diatur di perbaruiValidasiTemplatePaket), panah berpindah sekaligus memilih.
+  const segmentedGrup = document.querySelector(".segmented");
+  if (segmentedGrup) {
+    segmentedGrup.addEventListener("keydown", (e) => {
+      const tombol = Array.from(segmentedGrup.querySelectorAll("[data-template-poster]"));
+      const kini = tombol.indexOf(document.activeElement);
+      if (kini < 0) return;
+      let tujuan = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") tujuan = tombol[(kini + 1) % tombol.length];
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") tujuan = tombol[(kini - 1 + tombol.length) % tombol.length];
+      else if (e.key === "Home") tujuan = tombol[0];
+      else if (e.key === "End") tujuan = tombol[tombol.length - 1];
+      if (!tujuan) return;
+      e.preventDefault();
+      window.pilihModeTemplate(tujuan.getAttribute("data-template-poster") || "");
+      tujuan.focus();
+    });
   }
   const daftarKetentuanEl = document.getElementById("daftarKetentuan");
   if (daftarKetentuanEl) {

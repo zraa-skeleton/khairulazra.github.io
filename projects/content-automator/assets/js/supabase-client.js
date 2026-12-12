@@ -157,10 +157,11 @@
     return data;
   }
 
-  async function refreshSessionIfNeeded() {
+  async function refreshSessionIfNeeded(force) {
     if (!session) return null;
     const hampirKedaluwarsa = session.expires_at_ms && session.expires_at_ms - Date.now() < 60000;
-    if (!hampirKedaluwarsa || !session.refresh_token) return session;
+    if (!force && !hampirKedaluwarsa) return session;
+    if (!session.refresh_token) return session;
     try {
       const resp = await request("/auth/v1/token?grant_type=refresh_token", {
         method: "POST",
@@ -186,7 +187,19 @@
   async function db(path, method, body, prefer) {
     requireReady();
     await refreshSessionIfNeeded();
-    return request("/rest/v1/" + path, { method: method || "GET", body, auth: true, prefer });
+    try {
+      return await request("/rest/v1/" + path, { method: method || "GET", body, auth: true, prefer });
+    } catch (err) {
+      // Token bisa kedaluwarsa di tengah sesi (mis. refresh terjadwal gagal
+      // sekali). Paksa satu refresh lalu coba ulang tepat satu kali sebelum
+      // menyerah dengan pesan sesi kedaluwarsa yang jelas.
+      const pesan = String((err && err.userMessage) || (err && err.message) || "");
+      if (/kedaluwarsa/i.test(pesan) && session && session.refresh_token) {
+        await refreshSessionIfNeeded(true);
+        return request("/rest/v1/" + path, { method: method || "GET", body, auth: true, prefer });
+      }
+      throw err;
+    }
   }
 
   // --- Auth -----------------------------------------------------------------
@@ -296,21 +309,57 @@
       title: project.produk || "Proyek tanpa judul",
       data: project
     };
-    if (scheduleId) {
-      // Anti-duplikat: satu baris proyek per jadwal. Generate ulang atas
-      // jadwal yang sama memperbarui barisnya (kolom schedule_id + unique
-      // (user_id, schedule_id) di schema.sql).
-      payload.schedule_id = scheduleId;
+    if (!scheduleId) {
+      const rows = await db("projects", "POST", payload);
+      return rows && rows[0] ? rows[0] : null;
+    }
+    // Anti-duplikat: satu baris proyek per jadwal. Generate ulang atas
+    // jadwal yang sama memperbarui barisnya (kolom schedule_id + unique
+    // (user_id, schedule_id) di schema.sql).
+    const payloadUpsert = Object.assign({}, payload, { schedule_id: scheduleId });
+    try {
       const rows = await db(
         "projects?on_conflict=user_id,schedule_id",
         "POST",
-        payload,
+        payloadUpsert,
         "resolution=merge-duplicates,return=representation"
       );
       return rows && rows[0] ? rows[0] : null;
+    } catch (err) {
+      const pesan = String((err && err.userMessage) || (err && err.message) || "");
+      if (!/schedule_id|ON CONFLICT|unique|PGRST204/i.test(pesan)) throw err;
+      // Fallback berlapis untuk database live yang migrasinya (kolom/index)
+      // belum dijalankan di SQL Editor: cari baris yang ada lalu PATCH,
+      // atau INSERT biasa. Bila kolomnya sendiri belum ada, simpan tanpa
+      // schedule_id — isi data JSON tetap memuat scheduleId untuk dirujuk.
+      try {
+        const uid = getUser().id;
+        const existing = await db(
+          "projects?user_id=eq." +
+            encodeURIComponent(uid) +
+            "&schedule_id=eq." +
+            encodeURIComponent(scheduleId) +
+            "&select=id&limit=1",
+          "GET"
+        );
+        if (existing && existing[0]) {
+          const rows = await db(
+            "projects?id=eq." + encodeURIComponent(existing[0].id),
+            "PATCH",
+            { title: payload.title, data: payload.data },
+            "return=representation"
+          );
+          return rows && rows[0] ? rows[0] : null;
+        }
+        const rows = await db("projects", "POST", payloadUpsert, "return=representation");
+        return rows && rows[0] ? rows[0] : null;
+      } catch (err2) {
+        const pesan2 = String((err2 && err2.userMessage) || (err2 && err2.message) || "");
+        if (!/schedule_id/i.test(pesan2)) throw err2;
+        const rows = await db("projects", "POST", payload, "return=representation");
+        return rows && rows[0] ? rows[0] : null;
+      }
     }
-    const rows = await db("projects", "POST", payload);
-    return rows && rows[0] ? rows[0] : null;
   }
 
   // Perbarui data satu proyek milik pemanggil (setelah regenerate/ganti

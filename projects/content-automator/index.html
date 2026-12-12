@@ -131,6 +131,10 @@
           <div class="paket-panel-head">
             <strong>Paket Harga</strong>
             <span class="ai-note" id="paketRingkasan"></span>
+            <button type="button" class="btn-mini" id="btnCiutkanPanel" onclick="ciutkanPanelPaket()" aria-expanded="true" aria-controls="daftarPaket">Ciutkan</button>
+          </div>
+          <div class="paket-kolom-head" aria-hidden="true">
+            <span class="kh-num"></span><span class="kh-nilai">Nilai</span><span class="kh-satuan">Satuan</span><span class="kh-hapus"></span>
           </div>
           <p class="paket-tema-chip" id="paketTemaAktif" hidden>
             Tema Indibiz (Telkom) aktif
@@ -261,6 +265,7 @@
             <option value="feed">Feed 4:5 — 1080×1350</option>
             <option value="story">Story/Reels 9:16 — 1080×1920</option>
           </select>
+          <span class="ai-note" id="catatanRasioPaket" hidden>Mode Multi-Paket paling baik di Feed 4:5 — Story akan mengecilkan seluruh poster di atas latar blur sehingga teks kartu sulit terbaca.</span>
         </div>
 
         <div class="form-group photo-field" id="grupFoto">
@@ -320,7 +325,7 @@
             <button type="button" class="btn-mini" onclick="unduhPaketKonten()" title="Unduh PNG, caption, dan metadata proyek sekaligus">Paket (.zip)</button>
           </div>
           <div class="canvas-wrapper">
-            <canvas id="posterCanvas" width="540" height="675" role="img" aria-label="Pratinjau poster hasil generate"></canvas>
+            <canvas id="posterCanvas" width="540" height="675" role="img" tabindex="-1" aria-label="Pratinjau poster hasil generate"></canvas>
           </div>
           <div class="variant-head">
             <span>Pilih varian desain</span>

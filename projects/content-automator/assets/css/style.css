@@ -2582,6 +2582,62 @@ button:disabled {
   margin-bottom: 0;
 }
 
+.paket-kolom-head {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.paket-kolom-head .kh-num {
+  flex: 0 0 1.3rem;
+}
+
+.paket-kolom-head .kh-nilai {
+  flex: 0 1 6rem;
+  width: 6rem;
+  text-align: center;
+}
+
+.paket-kolom-head .kh-satuan {
+  flex: 0 1 4.8rem;
+  width: 4.8rem;
+  text-align: center;
+}
+
+.paket-kolom-head .kh-hapus {
+  flex: 0 0 2rem;
+}
+
+.paket-panel-ciut .paket-kolom-head,
+.paket-panel-ciut .paket-rows,
+.paket-panel-ciut .paket-subhead,
+.paket-panel-ciut .paket-add-btn,
+.paket-panel-ciut .paket-validasi,
+.paket-panel-ciut .paket-actions,
+.paket-panel-ciut .paket-mode-teks {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .paket-hapus {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .segmented-btn {
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+  .paket-panel .btn-mini {
+    min-height: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-page {
     animation: none;
