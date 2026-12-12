@@ -1,0 +1,134 @@
+# README Pemantau Pengembangan — Content Automator / Paket Harga
+
+> File ini adalah **satu-satunya penanda kemajuan pengembangan Paket Harga**.
+> Aturan pakainya sederhana: **setiap item yang selesai dieksekusi langsung
+> dicoret** (`~~item~~`) dan diberi tanda `- [x]`. Item yang belum dikerjakan
+> tetap `- [ ]` tanpa coretan. Jangan menghapus item yang dicoret — coretan
+> adalah catatan sejarahnya.
+
+Terakhir diperbarui: 13 Desember 2026
+Branch kerja lokal: `fitur/paket-harga-universal` (**belum di-push ke GitHub**)
+Link lokal: http://127.0.0.1:8765/index.html
+
+---
+
+## Status lingkungan
+
+- [x] ~~Checkpoint lokal Fase 0 di branch `fitur/paket-harga-universal` (commit `a8d6277`, tanpa push)~~
+- [ ] Rekonsiliasi branch ini dengan repo lokal utama `khairulazra.github.io` (HEAD-nya `da0b1d2`, berisi folder Content Automator versi lama) **sebelum push/publikasi apa pun**
+- [ ] Commit + push ke GitHub dan verifikasi di GitHub Pages (menunggu perintah eksplisit pemilik)
+- [ ] Jalankan `supabase/seed-brandkit-indibiz.sql` di SQL Editor Supabase (saat ini file seed sudah siap, database belum dieksekusi)
+- [ ] Isi nomor WA/kontak sales pada field `kontak` seed/Brand Kit (saat ini kosong; kotak Hubungi Kami sengaja tanpa nomor palsu)
+
+---
+
+## Fase A — Template Paket Harga (fondasi)
+
+- [x] ~~Layout `paket-harga` dengan grid kartu paket, Ketentuan, dan kotak Hubungi Kami~~
+- [x] ~~Preset Indibiz 6 paket (50–300 Mbps) sebagai data, bukan bawaan engine~~
+- [x] ~~Aset logo Danantara/Indibiz/Telkom (crop transparan) dan visual 5G 3D di `assets/img/`~~
+- [x] ~~Kotak Hubungi Kami dari kontak Brand Kit~~
+
+## Fase B — Universal untuk semua bisnis (lepas dari Telkom)
+
+- [x] ~~Tema Indibiz (`data.paketTema`) hanya aktif lewat tombol preset; engine selebihnya generik~~
+- [x] ~~Header generik: monogram + nama brand pengguna (tanpa logo Telkom)~~
+- [x] ~~Visual generik: foto pengguna bila diunggah, selain itu monogram abstrak~~
+- [x] ~~Nilai utama teks bebas (angka atau nama), satuan bebas~~
+- [x] ~~Periode harga per paket (`/bulan`, `/pcs`, `/sesi`, atau kosong) — tidak lagi hardcode `/bulan`~~
+- [x] ~~Mata uang per paket (bawaan Rp, bisa diubah)~~
+- [x] ~~Parser satuan umum di app.js dan poster-engine.js (bukan hanya Mbps/Gbps)~~
+- [x] ~~Label default paket digenerikkan (“Paket”)~~
+
+## Fase C — UI khusus Paket Harga
+
+- [x] ~~Panel baris per paket (label, nilai, satuan, mata uang, harga, periode, 2 catatan) menggantikan textarea sebagai jalur utama~~
+- [x] ~~Tambah/hapus baris paket dan poin Ketentuan dengan penomoran otomatis~~
+- [x] ~~Validasi inline per baris + ringkasan “n paket · Mulai …”~~
+- [x] ~~Mode Teks (Lanjutan) tersinkron dua arah dengan baris panel~~
+- [x] ~~Format Mode Teks v2 `Label | Nilai Satuan | Harga Periode | Catatan` (format lama 3 segmen tetap diterima)~~
+- [x] ~~Segmented control Mode Harga (Harga Tunggal / Multi-Paket) di puncak form, panel tepat di bawahnya~~
+- [x] ~~Adaptasi form kondisional: label Headline/Subheadline, harga otomatis, palet/foto terkunci hanya di tema Indibiz~~
+- [x] ~~Galeri varian hanya menampilkan Paket Harga di mode Multi-Paket~~
+- [x] ~~Chip tema Indibiz aktif + tombol Lepas Tema~~
+
+## Fase D — Integrasi AI & caption (Fase 1)
+
+- [x] ~~Visual AI dilewati di mode Paket Harga (toast/status jelas, tanpa panggilan gambar)~~
+- [x] ~~Metadata jadwal tidak lagi mengklaim provider gambar saat AI visual dilewati~~
+- [x] ~~Caption lokal memuat daftar paket apa adanya di mode Multi-Paket~~
+- [x] ~~Prompt AI/WebLLM menerima `daftarPaket` sebagai teks pasti + instruksi tidak mengubahnya~~
+- [x] ~~Terakhir commit lokal Fase 1 (`ded6d21`)~~
+
+## Fase E — Komposisi poster (Fase 2)
+
+- [x] ~~Headline 2 baris terpusat seperti flyer acuan, subheadline terpusat~~
+- [x] ~~Visual diperbesar di kiri-bawah (mengisi ruang yang sebelumnya kosong)~~
+- [x] ~~Wordmark Telkom digambar ulang sebagai vektor teks+flame yang tajam~~
+- [x] ~~Nilai poster di-fit ke lebar kartu; nilai kosong dilewati dengan rapi~~
+- [x] ~~Terakhir commit lokal Fase 2 (`98b7251`)~~
+
+## Fase F — Tes & dokumentasi (Fase 3)
+
+- [x] ~~`tests/paket.test.js`: 16 uji Node (parser v2/legacy, periode, mata uang, normalisasi, hargaMulai)~~
+- [x] ~~README v2.23 + bagian Uji lokal~~
+- [x] ~~TROUBLESHOOTING bagian Mode Paket Harga~~
+- [x] ~~ROADMAP-PENGEMBANGAN.md ini dibuat~~
+- [x] ~~Terakhir commit lokal Fase 3 (`328f76e`)~~
+
+---
+
+## Fase G — Kenyamanan pengguna (temuan analisis UX, belum dikerjakan)
+
+### G1 — Cepat dan berdampak langsung
+
+- [ ] Validasi pristine: baris baru tidak langsung merah; error muncul setelah field disentuh/ditinggalkan atau saat tombol ditekan (rujukan: Baymard, *avoid premature validation*)
+- [ ] Header kolom terlihat pada panel paket (Nilai · Satuan / Nama paket / Harga · Periode) — recognition, bukan recall (NN/g #6)
+- [ ] Pesan error spesifik per baris (mis. “Baris 3: Harga kosong”), bukan hitungan generik (Baymard, *adaptive error messages*)
+- [ ] Peringatan Rasio Story saat mode Multi-Paket (“paling baik di Feed 4:5”) agar hasil tidak dibungkus blur tak terbaca
+- [ ] Placeholder digenerikkan di mode generik (placeholder “Contoh: Indibiz Paket 1 Gbps” diganti contoh netral saat bukan tema Indibiz)
+
+### G2 — Pengendalian dan ketahanan
+
+- [ ] Urungkan (undo) untuk hapus baris dan muat preset — toast dengan tombol Urungkan ±10 detik (NN/g #3)
+- [ ] Draf form tersimpan otomatis di `localStorage` (debounced) + banner pemulihan setelah refresh
+- [ ] Target sentuh tombol baris/panel membesar ke ±40–44px di layar sentuh (WCAG 2.2 target size)
+- [ ] Panel terlipat menjadi ringkasan setelah terisi valid (mengurangi scroll di HP)
+
+### G3 — Aksesibilitas & fokus
+
+- [ ] Segmented Mode Harga mengikuti pola radiogroup penuh: satu tab stop + navigasi panah kiri/kanan (WAI-ARIA APG / Material)
+- [ ] Fokus dipindahkan secara sadar setelah “Pakai Template Ini” (ke status poster), tidak tertinggal di luar layar
+- [ ] Audit kontras teks kecil poster pada ukuran tampil feed (catatan 16px / ketentuan 19px pada kanvas 1080px)
+
+### G4 — Validasi dengan pengguna nyata
+
+- [ ] Uji tugas 5 pengguna: UMKM membuat 3 paket menu dari nol; staf memuat preset Indibiz; pengguna menemukan cara mengisi kontak; pengguna menghapus baris lalu memulihkannya
+
+---
+
+## Fase H — Pertumbuhan (opsional, belum diputuskan)
+
+- [ ] Pustaka preset lain selain Indibiz (starter UMKM/kuliner/kursus)
+- [ ] Unggah logo brand asli untuk header generik (bukan monogram teks)
+- [ ] Urutkan baris paket dengan drag (plus alternatif non-drag)
+- [ ] Duplikat baris paket
+- [ ] Latar AI di belakang layout paket (mode “AI Visual” khusus paket)
+
+---
+
+## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
+
+| Commit | Isi | Tanggal |
+|---|---|---|
+| `a8d6277` | Template Paket Harga universal + tema Indibiz, panel baris, segmented, seed SQL | 11 Des 2026 |
+| `ded6d21` | Fase 1: AI visual dilewati di mode paket; caption & prompt sadar daftar paket | 12 Des 2026 |
+| `98b7251` | Fase 2: komposisi poster (headline tengah 2 baris, visual kiri-bawah, wordmark Telkom vektor) | 13 Des 2026 |
+| `328f76e` | Fase 3: 16 uji otomatis + dokumentasi troubleshooting | 13 Des 2026 |
+
+## Catatan keputusan penting
+
+- Satu engine/layout generik **“Paket Harga”**; perlakuan khusus Telkom hanya lewat **preset/tema Indibiz** yang bisa dipasang-dilepas.
+- Nilai internal mode tidak berubah (`""` = Harga Tunggal, `"paket-harga"` = Multi-Paket) demi kompatibilitas data lama.
+- Format data tersimpan `paketHarga`/`ketentuan`/`paketTema` tidak memerlukan migrasi skema (kolom JSONB `brand_kits.data`).
+- Selama belum ada perintah pemilik: **jangan push ke GitHub** dan jangan jalankan seed SQL ke database live.
