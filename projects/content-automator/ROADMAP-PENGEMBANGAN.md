@@ -140,6 +140,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | `328f76e` | Fase 3: 16 uji otomatis + dokumentasi troubleshooting | 13 Des 2026 |
 | `27ba1a8` | Fase G: kenyamanan pengguna (validasi pristine, undo, draf, keyboard segmented, Story warning) + ketahanan simpan akun (retry refresh sesi, fallback skema live, pesan error asli) | 13 Des 2026 |
 | _(operasional DB, tanpa commit)_ | Audit skema live membuktikan penyebab “Gagal menyimpan proyek”: kolom `schedule_id` + index unik belum ada di DB live. Migrasi aditif diterapkan (kolom, backfill, index unik, trigger profil + backfill profil), seed Indibiz dijalankan untuk akun pemilik, lalu uji teknis 5 akun sintetis lolos semua dan dibersihkan total | 13 Des 2026 |
+| `349da32` | Sync v1: auto-sync akun saat login/sesi pulih, gabung jadwal per ID dengan `updatedAt`, Brand Kit tanpa timpa paksa, riwayat proyek otomatis, status sinkron; hapus jadwal demo + 11 uji `sync.test.js`; verifikasi E2E Chrome headless dengan akun Supabase sementara yang dibersihkan total | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
