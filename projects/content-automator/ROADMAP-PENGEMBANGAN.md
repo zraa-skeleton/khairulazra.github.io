@@ -6,7 +6,7 @@
 > tetap `- [ ]` tanpa coretan. Jangan menghapus item yang dicoret — coretan
 > adalah catatan sejarahnya.
 
-Terakhir diperbarui: 13 Desember 2026
+Terakhir diperbarui: 14 Desember 2026
 Branch kerja: `main` (push ke GitHub dilakukan setelah uji lulus)
 Link lokal: http://127.0.0.1:8765/index.html
 
@@ -201,6 +201,19 @@ Link lokal: http://127.0.0.1:8765/index.html
 - [x] ~~Perapian kartu harga Story: mata uang kecil, angka dominan, periode tidak menabrak harga, footer brand ganda dihapus~~
 - [x] ~~Perapian kartu harga Feed: baseline harga adaptif terhadap tinggi kartu; periode tidak lagi menimpa harga (AI Visual 4:5)~~
 - [x] ~~Nama Brand & Kota dipindah ke Identitas Usaha (ID `inpBrand`/`inpKota` tetap); Studio hanya menampilkan ringkasan + tautan; Brand Kit tetap menyimpan keduanya~~
+- [ ] Uji ulang di HP Android pengguna
+
+---
+
+## Fase N — Realtime ringan, undo hapus, AI latar Paket (14 Des 2026)
+
+- [x] ~~Hapus jadwal memakai konfirmasi (produk, platform, tanggal) + toast Urungkan; tombstone dibatalkan saat undo agar jadwal kembali ke akun~~
+- [x] ~~Auto-sync jadwal dipercepat (debounce 600ms) dengan indikator Menyimpan/Tersimpan/Offline di halaman Jadwal~~
+- [x] ~~Polling akun tiap 12 detik saat tab terlihat (near-realtime antar-perangkat, tanpa dependency baru) + filter tanggal tidak direset saat sync~~
+- [x] ~~Mode Paket Harga memakai latar AI pada mode teks + gambar; kartu, harga, dan angka tetap digambar kanvas; AI Penuh tetap dilewati~~
+- [x] ~~Prompt gambar mode latar dipertegas: tanpa huruf/angka/logo/watermark; brand hanya konteks; tanpa kartu/angka untuk Paket Harga; rasio 9:16 untuk Story~~
+- [x] ~~Uji `node tests/paket.test.js` (20) dan `node tests/sync.test.js` (15); regresi Feed Paket 0 beda piksel; smoke Chrome hapus/undo dan ringkasan brand~~
+- [ ] Realtime murni Supabase (langganan channel) — belum dipilih; saat ini A+B (debounce + polling)
 - [ ] Uji ulang di HP Android pengguna
 
 ---

@@ -47,6 +47,7 @@
     setTimeout(() => el.remove(), 4200);
   }
   window.showAppToast = showToast;
+  window.showToastUrungkan = showToastUrungkan;
 
   // Toast dengan aksi pulihkan (undo) untuk penghapusan baris, muat preset,
   // dan pembuangan draf: pengguna selalu punya jalan kembali ±9 detik.
@@ -1691,15 +1692,15 @@
 
   async function generateAiVisual(data, existingBrief, allowBriefCall) {
     const result = { mode: "local", brief: existingBrief || null, cancelled: false };
-    // Mode Paket Harga selalu memakai template lokal: layout AI satu-harga
-    // akan membuang informasi multi-paket dan berisiko salah baca angka.
-    // Lebih baik dilewati sejak awal daripada gambarnya dibuat lalu dibuang.
-    if (data && data.templatePoster === "paket-harga") {
+    const desc = describeAi();
+    // Paket Harga: hanya AI Penuh yang dilewati karena teksnya dibuat model
+    // gambar. Mode teks + gambar boleh membuat LATAR saja; kartu, harga, dan
+    // angka paket tetap digambar engine kanvas.
+    if (data && data.templatePoster === "paket-harga" && desc && desc.posterMode === "full") {
       result.skippedPaket = true;
-      setPosterSourceLabel("Template lokal (mode Paket Harga)");
+      setPosterSourceLabel("Template lokal (Paket Harga · AI Penuh dilewati)");
       return result;
     }
-    const desc = describeAi();
     if (!desc || desc.posterMode === "local") {
       setPosterSourceLabel("Template lokal");
       return result;
@@ -2305,7 +2306,17 @@
 
       const aiVisual = await generateAiVisual(formData, brief, !campaignFailed);
       let posterSourceLabel = "Template lokal";
-      if (aiVisual.mode === "visual" || aiVisual.mode === "full") {
+      if (formData.templatePoster === "paket-harga" && aiVisual.mode === "visual") {
+        // Paket Harga tetap memakai layout paket; latar AI dipasang di
+        // belakangnya lalu varian dirender ulang dengan teks yang sama.
+        renderVarianPoster(formData);
+        const paketVariant = getSelectedVariant();
+        if (paketVariant) {
+          formData.variantLayout = paketVariant.layoutName;
+          formData.variantPalette = paketVariant.paletteName;
+        }
+        posterSourceLabel = "AI Visual + Teks Paket Akurat";
+      } else if (aiVisual.mode === "visual" || aiVisual.mode === "full") {
         const aiVariant = sisipkanVarianAI(formData);
         if (aiVariant) {
           formData.variantLayout = aiVariant.layoutName;
@@ -2415,10 +2426,17 @@
         setPosterStatus(`AI Penuh selesai — periksa nama, harga, dan CTA pada gambar karena teks dibuat model gambar. ${infoJadwal}`);
         showToast("AI Penuh selesai. Periksa teks pada gambar sebelum dipublikasikan.");
       } else if (aiVisual.mode === "visual") {
-        setPosterStatus(`AI Visual + Teks Akurat siap diunduh • ${infoJadwal}`);
-        showToast(aiCaptionMeta.providerLabel ? "Berhasil! Caption AI, visual AI, teks akurat, dan jadwal lokal telah dibuat." : "Berhasil! Visual AI dengan teks akurat dan jadwal lokal telah dibuat.");
+        const paketVisual = formData.templatePoster === "paket-harga";
+        setPosterStatus(`${paketVisual ? "Latar AI + Teks Paket Akurat" : "AI Visual + Teks Akurat"} siap diunduh • ${infoJadwal}`);
+        showToast(
+          paketVisual
+            ? "Berhasil! Latar AI dibuat dan seluruh teks paket tetap akurat."
+            : aiCaptionMeta.providerLabel
+              ? "Berhasil! Caption AI, visual AI, teks akurat, dan jadwal lokal telah dibuat."
+              : "Berhasil! Visual AI dengan teks akurat dan jadwal lokal telah dibuat."
+        );
       } else if (aiVisual.skippedPaket) {
-        setPosterStatus(`Template Paket Harga lokal siap diunduh — visual AI dilewati agar semua paket akurat • ${infoJadwal}`);
+        setPosterStatus(`Template Paket Harga lokal siap diunduh — AI Penuh dilewati agar semua paket akurat • ${infoJadwal}`);
         showToast("Berhasil! Template Paket Harga lokal dan jadwal telah dibuat. Caption tetap mengikuti mode AI yang dipilih.");
       } else if (aiCaptionMeta.providerLabel) {
         const rationaleSuffix =
@@ -2490,7 +2508,11 @@
       const data = bacaInputForm();
       const visual = await generateAiVisual(data, null, true);
       if (visual.cancelled) return;
-      if (visual.mode === "visual" || visual.mode === "full") {
+      if (data.templatePoster === "paket-harga" && visual.mode === "visual") {
+        renderVarianPoster(data);
+        setPosterSourceLabel("AI Visual + Teks Paket Akurat");
+        showToast("Latar AI untuk Paket Harga dibuat; semua teks paket tetap akurat.");
+      } else if (visual.mode === "visual" || visual.mode === "full") {
         const variant = sisipkanVarianAI(data);
         if (variant && activeScheduleId && window.ContentScheduler.updateScheduleFields) {
           window.ContentScheduler.updateScheduleFields(activeScheduleId, {

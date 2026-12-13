@@ -131,15 +131,35 @@
     beritahuPerubahan();
   }
 
-  function deleteSchedule(id) {
+  function deleteSchedule(id, opsi) {
+    const idx = schedules.findIndex((s) => s.id === id);
+    if (idx < 0) return;
+    const item = schedules[idx];
+    if (!(opsi && opsi.lewatiKonfirmasi)) {
+      const label = `[${item.platform || "Konten"}] ${item.produk || "Jadwal"}`;
+      const tgl = item.tanggal ? ` tanggal ${item.tanggal}` : "";
+      if (!window.confirm(`Hapus jadwal ${label}${tgl}?\n\nJadwal juga dihapus dari akun setelah sinkronisasi.`)) return;
+    }
     if (window.catatJadwalDihapus) window.catatJadwalDihapus(id);
-    schedules = schedules.filter((s) => s.id !== id);
+    schedules.splice(idx, 1);
     saveSchedules();
     renderAllScheduler();
     beritahuPerubahan();
     if (selectedDateFilter && !schedules.some((s) => s.tanggal === selectedDateFilter)) {
       selectedDateFilter = "";
       renderAllScheduler();
+    }
+    // Urungkan mengembalikan jadwal dan membatalkan tombstone agar sync
+    // berikutnya tidak menghapusnya lagi dari akun.
+    if (window.showToastUrungkan) {
+      window.showToastUrungkan("Jadwal dihapus.", "Urungkan", () => {
+        schedules.splice(Math.min(idx, schedules.length), 0, item);
+        saveSchedules();
+        renderAllScheduler();
+        beritahuPerubahan();
+        if (window.hapusJadwalDihapus) window.hapusJadwalDihapus(id);
+        if (window.showAppToast) window.showAppToast("Jadwal dipulihkan.");
+      });
     }
   }
 
@@ -333,10 +353,12 @@
     renderQueueList();
   }
 
-  function replaceSchedules(list) {
+  function replaceSchedules(list, opsi) {
     if (!Array.isArray(list)) return;
     schedules = list.slice().sort((a, b) => String(a.tanggal || "").localeCompare(String(b.tanggal || "")));
-    selectedDateFilter = "";
+    // Sinkronisasi latar tidak boleh mereset filter tanggal yang sedang
+    // dipakai pengguna; pemuatan manual tetap boleh membersihkannya.
+    if (!(opsi && opsi.pertahankanFilter)) selectedDateFilter = "";
     saveSchedules();
     // Tanpa tanggal referensi: pertahankan bulan yang sedang dilihat pengguna
     // agar sinkronisasi latar tidak melompatkan kalender ke bulan ini.

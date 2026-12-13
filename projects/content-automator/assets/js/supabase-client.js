@@ -402,17 +402,53 @@
   }
 
   window.catatJadwalDihapus = catatTombstone;
+  window.hapusJadwalDihapus = hapusTombstone;
 
   // Sync v2-lite: jangan menunggu pengguna menekan tombol. Setiap perubahan
   // jadwal, tab kembali aktif, atau koneksi pulih dijadwalkan sekali dengan
   // jeda singkat. Aturan gabung tetap sama (tidak menghapus data akun).
   function jadwalkanSyncOtomatis(delayMs) {
-    if (!isConfigured() || !isSignedIn()) return;
+    if (!isConfigured() || !isSignedIn()) {
+      perbaruiStatusJadwal("Lokal");
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      perbaruiStatusJadwal("Offline · di perangkat", "error");
+      return;
+    }
+    perbaruiStatusJadwal("Menyimpan…", "busy");
     clearTimeout(timerSyncOtomatis);
-    timerSyncOtomatis = setTimeout(() => {
+    timerSyncOtomatis = setTimeout(async () => {
       timerSyncOtomatis = null;
-      sinkronisasiAkun({ diam: true }).catch(() => {});
-    }, typeof delayMs === "number" ? delayMs : 2500);
+      if (sedangSinkron) {
+        jadwalkanSyncOtomatis(800);
+        return;
+      }
+      const hasil = await sinkronisasiAkun({ diam: true }).catch(() => null);
+      if (hasil && !hasil.error) perbaruiStatusJadwal("Tersimpan " + jamSingkat(), "ok");
+      else if (hasil && hasil.error) perbaruiStatusJadwal("Gagal sinkron", "error");
+    }, typeof delayMs === "number" ? delayMs : 600);
+  }
+
+  function jamSingkat(nilai) {
+    try {
+      const d = nilai ? new Date(nilai) : new Date();
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    } catch (_) {
+      return "";
+    }
+  }
+
+  // Status ringkas di halaman Jadwal: lokal, menyimpan, tersimpan, offline.
+  function perbaruiStatusJadwal(teks, jenis) {
+    const node = el("jadwalSyncStatus");
+    if (!node) return;
+    node.textContent = teks;
+    node.classList.remove("stat-ok", "is-busy", "is-error");
+    if (jenis === "ok") node.classList.add("stat-ok");
+    else if (jenis === "busy") node.classList.add("is-busy");
+    else if (jenis === "error") node.classList.add("is-error");
   }
 
   function perbaruiStatusSinkron(pesan, jenis) {
@@ -504,7 +540,7 @@
         : awan.filter((s) => !tombstones[String((s && s.id) || "")]);
       if (merge.gabungJadwal && window.ContentScheduler) {
         const hasil = merge.gabungJadwal(lokal, awanBersih);
-        window.ContentScheduler.replaceSchedules(hasil.daftar);
+        window.ContentScheduler.replaceSchedules(hasil.daftar, { pertahankanFilter: true });
         if (hasil.daftar.length) await syncSchedules(hasil.daftar);
         // Penghapusan lokal ikut diselesaikan di akun; tombstone baru dilepas
         // setelah DELETE berhasil agar tidak muncul lagi saat sync berikutnya.
@@ -564,12 +600,14 @@
     } catch (err) {
       ringkas.error = friendlyMessage(err, "Gagal menyinkronkan data akun.");
       perbaruiStatusSinkron("Sinkron gagal: " + String(ringkas.error).slice(0, 120), "error");
+      perbaruiStatusJadwal("Gagal sinkron", "error");
       if (!diam) toast(ringkas.error);
     } finally {
       sedangSinkron = false;
     }
     if (!ringkas.error) {
       perbaruiStatusSinkron();
+      perbaruiStatusJadwal("Tersimpan " + jamSingkat(statusSinkron.waktu), "ok");
       if (!diam) {
         toast(
           "Sinkron selesai: " +
@@ -891,6 +929,9 @@
     } else {
       perbaruiStatusSinkron();
     }
+    if (!conf || !usr) perbaruiStatusJadwal("Lokal");
+    else if (!statusSinkron.waktu) perbaruiStatusJadwal("Siap sinkron");
+    else perbaruiStatusJadwal("Tersimpan " + jamSingkat(statusSinkron.waktu), "ok");
   }
 
   async function withBusy(id, busyText, fn) {
@@ -1393,13 +1434,27 @@
       perbaruiStatusSinkron();
       jadwalkanSyncOtomatis(500);
     });
-    window.addEventListener("offline", () => perbaruiStatusSinkron());
-    window.addEventListener("ca-schedule-changed", () => jadwalkanSyncOtomatis(2500));
+    window.addEventListener("offline", () => {
+      perbaruiStatusSinkron();
+      perbaruiStatusJadwal("Offline · di perangkat", "error");
+    });
+    window.addEventListener("ca-schedule-changed", () => jadwalkanSyncOtomatis(600));
     window.addEventListener("focus", () => jadwalkanSyncOtomatis(1200));
     if (typeof document !== "undefined" && document.addEventListener) {
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) jadwalkanSyncOtomatis(1200);
       });
+    }
+    // Near-realtime antar-perangkat tanpa dependency baru: tarik perubahan
+    // akun secara berkala saat tab terlihat. Perubahan lokal tetap menang
+    // lewat aturan gabung per ID + updatedAt.
+    if (typeof setInterval === "function") {
+      setInterval(() => {
+        if (document.hidden || !isConfigured() || !isSignedIn() || sedangSinkron) return;
+        if (timerSyncOtomatis) return;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+        sinkronisasiAkun({ diam: true }).catch(() => {});
+      }, 12000);
     }
   }
 

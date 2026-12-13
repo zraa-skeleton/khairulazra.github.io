@@ -483,6 +483,16 @@ button {
   border-color: rgba(16, 185, 129, 0.3);
 }
 
+.stat-pill.is-busy {
+  opacity: 0.78;
+}
+
+.stat-pill.is-error {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
 .schedule-layout {
   display: grid;
   grid-template-columns: 360px 1fr;

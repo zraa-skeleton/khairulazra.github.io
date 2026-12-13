@@ -655,10 +655,11 @@
     const colorLine = bk.gunakanWarnaBrand
       ? `Strict brand colors: primary ${bk.warnaUtama}, accent ${bk.warnaAksen}.`
       : `Palette direction: ${palette.primary || ""} ${palette.secondary || ""} ${palette.background || ""}. ${paletteHint(d)}`;
+    const rasio = d.ratio === "story" ? "vertical 9:16" : "vertical 4:5";
 
     if (posterMode === "full") {
       return [
-        "Create a vertical 4:5 Indonesian social media promotional poster image.",
+        `Create a ${rasio} Indonesian social media promotional poster image.`,
         b.visualPrompt || "Premium promotional poster composition with a clear hero subject and clean hierarchy.",
         `Mood: ${b.mood || "professional"}, composition: ${b.composition || "hero subject with clear space for offer text"}.`,
         brandLine ? `Brand context: ${brandLine}.` : "",
@@ -672,19 +673,23 @@
         .join("\n");
     }
 
+    const paket = d.templatePoster === "paket-harga";
     return [
-      "Create one vertical 4:5 social media poster background image only, with no text overlay.",
+      `BACKGROUND IMAGE ONLY for a ${rasio} social media poster. The final image must contain ZERO text and ZERO glyphs: no words, letters, numbers, price tags, badges, labels, captions, logos, watermarks, signage, or UI elements anywhere.`,
       b.visualPrompt || "Premium promotional background with a clear hero subject, strong focal point, and clean negative space.",
       `Mood: ${b.mood || "professional"}, composition: ${
         b.composition || "leave clean space at the top for headline and at the bottom for price card and CTA"
       }.`,
-      brandLine ? `Brand context: ${brandLine}.` : "",
+      brandLine ? `Brand context for mood and colors only (NEVER render these words as text): ${brandLine}.` : "",
       colorLine,
-      "Leave clean, uncluttered space in the upper area for a headline and in the lower area for an offer card.",
-      `Strictly avoid: ${avoid}. No readable words, letters, numbers, logos, labels, watermarks, or UI elements anywhere in the image.`,
+      paket
+        ? "This background will host a multi-package price list: do NOT draw package cards, tables, price pills, numbers, or badges. Leave large clean vertical space for stacked cards."
+        : "Leave clean, uncluttered space in the upper area for a headline and in the lower area for an offer card.",
       d.photoSource || d.referenceImageSource
         ? "If a product reference image is attached, preserve the product's recognizable shape, packaging, colors, and key details; integrate it naturally into the scene."
-        : ""
+        : "",
+      `Strictly avoid: ${avoid}.`,
+      "Final reminder: if any text or letterform would appear, leave that area as clean background instead."
     ]
       .filter(Boolean)
       .join("\n");

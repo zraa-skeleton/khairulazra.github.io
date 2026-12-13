@@ -664,6 +664,22 @@
     return !!(data && data.paketTema === "indibiz");
   }
 
+  // Latar Paket Harga: gradasi tema, atau latar AI (mode teks + gambar) yang
+  // ditimpa gradasi agar seluruh teks dan kartu paket tetap terbaca.
+  function drawPaketBackdrop(ctx, data, pal, w, h) {
+    const bw = w || W;
+    const bh = h || H;
+    if (data && data.aiBackgroundSource && drawPhotoCover(ctx, data.aiBackgroundSource, 0, 0, bw, bh, null, 0.45)) {
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      gradientBg(ctx, pal, false, bw, bh);
+      ctx.restore();
+      return true;
+    }
+    gradientBg(ctx, pal, false, bw, bh);
+    return false;
+  }
+
   function normalizePeriodePoster(raw) {
     const teks = String(raw || "").trim();
     if (!teks) return "";
@@ -1704,7 +1720,7 @@
     },
 
     "paket-harga"(ctx, data, pal) {
-      gradientBg(ctx, pal, false);
+      drawPaketBackdrop(ctx, data, pal);
       const margin = 48;
       const contentW = W - margin * 2;
 
@@ -2030,7 +2046,7 @@
     const contentW = SW - margin * 2;
     const contentBottom = SH - SAFE_BOTTOM; // 1500
 
-    gradientBg(ctx, pal, false, SW, SH);
+    drawPaketBackdrop(ctx, data, pal, SW, SH);
 
     // Header ringkas: logo tema Indibiz atau monogram brand pengguna.
     const temaIndibiz = isTemaIndibiz(data);
