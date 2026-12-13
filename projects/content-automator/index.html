@@ -97,7 +97,7 @@
     <span class="topbar-status" id="topbarStatus" hidden></span>
     <div class="header-actions" id="topbarPageActions"></div>
     <button type="button" class="btn-config" id="btnBantuanTopbar" onclick="bukaBantuan()" aria-label="Bantuan" title="Bantuan">?</button>
-    <button type="button" class="btn-config theme-toggle" id="themeToggle" onclick="gantiTema()" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap" style="display:none">&#9788;</button>
+    <button type="button" class="btn-config theme-toggle" id="themeToggle" onclick="gantiTema()" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap">&#9788;</button>
   </header>
     <main class="workspace app-content" id="kontenUtama">
     <section class="app-page page-studio is-active" data-page-section="studio" id="page-studio" aria-labelledby="pageTitle">
@@ -865,7 +865,9 @@
   <div class="sheet-options">
     <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('demo')"><strong>Lokal</strong><span>Cepat, tanpa AI, tanpa login</span></button>
     <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('webllm')"><strong>AI di Perangkat</strong><span>Model berjalan di browser (WebGPU)</span></button>
-    <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('text')"><strong>AI Sistem (teks)</strong><span>Perlu akun terdaftar</span></button>
+    <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('text')"><strong>AI Sistem (teks)</strong><span>Caption &amp; brief dari AI, poster lokal</span></button>
+    <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('text-image')"><strong>AI Sistem (teks + gambar)</strong><span>Default: Gemini + Cloudflare FLUX</span></button>
+    <button type="button" class="sheet-option" onclick="pilihTenagaAiCepat('full')"><strong>AI Penuh (eksperimental)</strong><span>Default: Gemini + Cloudflare FLUX</span></button>
   </div>
   <div class="dialog-actions">
     <a class="btn-mini" href="#ai" onclick="tutupSheetAi()">Pengaturan lengkap</a>

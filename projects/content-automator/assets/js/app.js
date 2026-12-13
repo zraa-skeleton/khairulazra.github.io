@@ -1254,6 +1254,30 @@
     return false;
   }
 
+  // Saat masuk mode AI teks + gambar / AI penuh, gunakan pasangan default
+  // Gemini (teks) + Cloudflare FLUX (gambar) bila tersedia di katalog.
+  function pilihProviderDefaultUntukMode(mode, paksa) {
+    if (mode !== "text-image" && mode !== "full") return;
+    if (!window.ContentAIProvider) return;
+    const katalog =
+      window.ContentAIProvider.getProviderCatalog
+        ? window.ContentAIProvider.getProviderCatalog()
+        : aiCatalog;
+    if (!Array.isArray(katalog) || !katalog.length) return;
+    const pilih = (kind, pola) => {
+      if (!paksa && window.ContentAIProvider.getActiveProviderId(kind)) return;
+      const found = katalog.find(
+        (p) => p.kind === kind && pola.test((p.label || "") + " " + (p.model || ""))
+      );
+      if (found) window.ContentAIProvider.setActiveProviderId(kind, found.id);
+    };
+    pilih("text", /gemini/i);
+    pilih("image", /cloudflare|flux/i);
+    renderProviderCards();
+    refreshModeStatus();
+    perbaruiModeCepatAI();
+  }
+
   window.ubahModePenggunaan = function (mode) {
     if (!window.ContentAIProvider) return;
     const saved = window.ContentAIProvider.loadSettings();
@@ -1281,6 +1305,7 @@
     perbaruiPratinjauPrompt();
     if (mode === "webllm") refreshWebllmCard();
     if (aiSettings.posterMode === "local") renderVarianPoster(bacaInputForm());
+    if (mode === "text-image" || mode === "full") pilihProviderDefaultUntukMode(mode, true);
     const descNow = describeAi();
     const aiNeedsLogin =
       (mode === "text" || mode === "text-image" || mode === "full") && descNow && !descNow.signedIn;
@@ -1492,6 +1517,7 @@
     }
     refreshManagedAiUi();
     refreshModeStatus();
+    pilihProviderDefaultUntukMode(aiMode(), false);
     if (window.ContentAccount && window.ContentAccount.isSignedIn() && window.muatRiwayatProyekCloud) {
       window.muatRiwayatProyekCloud({ silent: true });
     }
