@@ -1,6 +1,6 @@
 // Service worker sederhana: network-first agar konten selalu terbaru saat
 // online, dengan cadangan cache saat offline (mode lokal tetap bisa dipakai).
-const CACHE = "content-automator-v2.25.0";
+const CACHE = "content-automator-v2.26.0";
 const SHELL = [
   "./",
   "./index.html",

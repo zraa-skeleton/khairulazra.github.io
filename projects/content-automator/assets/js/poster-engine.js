@@ -288,15 +288,19 @@
     ctx.fill();
   }
 
-  function gradientBg(ctx, pal, horizontal) {
+  // Ukuran kanvas opsional: layout Feed tetap memakai 1080x1350 (W/H),
+  // sedangkan komposisi Story 9:16 meminta 1080x1920 secara eksplisit.
+  function gradientBg(ctx, pal, horizontal, w, h) {
+    const bw = w || W;
+    const bh = h || H;
     const grad = horizontal
-      ? ctx.createLinearGradient(0, 0, W, H)
-      : ctx.createLinearGradient(0, 0, 0, H);
+      ? ctx.createLinearGradient(0, 0, bw, bh)
+      : ctx.createLinearGradient(0, 0, 0, bh);
     grad.addColorStop(0, pal.bgTop);
     grad.addColorStop(0.55, pal.bgMid || pal.bgTop);
     grad.addColorStop(1, pal.bgBottom);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, bw, bh);
   }
 
   function accentGradient(ctx, x, y, w, pal) {
@@ -323,14 +327,16 @@
     ctx.restore();
   }
 
-  function decorCircles(ctx, pal) {
-    drawGlow(ctx, 940, 170, 300, pal.accent2 || pal.accent, 0.5);
-    drawGlow(ctx, 120, 1230, 260, pal.accent, 0.4);
+  function decorCircles(ctx, pal, w, h) {
+    const bw = w || W;
+    const bh = h || H;
+    drawGlow(ctx, bw - 140, 170, 300, pal.accent2 || pal.accent, 0.5);
+    drawGlow(ctx, 120, bh - 120, 260, pal.accent, 0.4);
     ctx.save();
     ctx.globalAlpha = 0.16;
     ctx.fillStyle = pal.accent;
     ctx.beginPath();
-    ctx.arc(960, 180, 150, 0, Math.PI * 2);
+    ctx.arc(bw - 120, 180, 150, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -338,7 +344,7 @@
   // Tekstur grain halus (dibuat sekali, diulang sebagai pola) agar hasil
   // cetak/digital terasa premium dan tidak datar.
   let grainPattern = null;
-  function drawGrain(ctx) {
+  function drawGrain(ctx, w, h) {
     try {
       if (!grainPattern) {
         const c = document.createElement("canvas");
@@ -365,7 +371,7 @@
       ctx.save();
       ctx.globalAlpha = 0.05;
       ctx.fillStyle = grainPattern;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, w || W, h || H);
       ctx.restore();
     } catch (_) {}
   }
@@ -401,12 +407,14 @@
     return false;
   }
 
-  function drawFrame(ctx, pal) {
+  function drawFrame(ctx, pal, w, h) {
+    const bw = w || W;
+    const bh = h || H;
     ctx.save();
     ctx.globalAlpha = 0.35;
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 3;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.strokeRect(48, 48, bw - 96, bh - 96);
     ctx.restore();
   }
 
@@ -482,7 +490,7 @@
     return true;
   }
 
-  function drawPriceCard(ctx, data, pal, x, y, w, h, compact) {
+  function drawPriceCard(ctx, data, pal, x, y, w, h, compact, tanpaPeriodeDefault) {
     // Kartu kaca: bayangan lembut + isi translusen + garis sorot di tepi atas.
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
@@ -518,11 +526,18 @@
     ctx.fillStyle = accentGradient(ctx, x + 50, y, w - 100, pal);
     ctx.fillText(harga, x + 50, y + (compact ? 116 : 158));
 
-    const periode = `Berlaku: ${data.periode || "Periode Terbatas"}`;
-    const ps = fitFont(ctx, periode, w - 100, compact ? 24 : 28, 17, "600", BODY_FONT);
-    setFont(ctx, "600", ps, BODY_FONT);
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(periode, x + 50, y + (compact ? h - 24 : h - 48));
+    const periodeTeks = String(data.periode || "").trim();
+    const periode = tanpaPeriodeDefault
+      ? periodeTeks
+        ? `Berlaku: ${periodeTeks}`
+        : ""
+      : `Berlaku: ${periodeTeks || "Periode Terbatas"}`;
+    if (periode) {
+      const ps = fitFont(ctx, periode, w - 100, compact ? 24 : 28, 17, "600", BODY_FONT);
+      setFont(ctx, "600", ps, BODY_FONT);
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(periode, x + 50, y + (compact ? h - 24 : h - 48));
+    }
   }
 
   function ctaText(data) {
@@ -661,6 +676,22 @@
       .filter(Boolean);
   }
 
+  // Rencana komposisi Story 9:16 Paket Harga: maksimal 4 kartu bertumpuk;
+  // bila Ketentuan ikut tampil, 3 kartu agar semuanya tetap terbaca.
+  // Sisa paket dilaporkan sebagai `extra` untuk baris "+N paket lainnya".
+  function storyPaketPlan(data) {
+    const list = normalizePaket(data);
+    const ketentuan = normalizeKetentuan(data);
+    const limit = ketentuan.length && list.length > 3 ? 3 : 4;
+    const shown = list.slice(0, limit);
+    return {
+      total: list.length,
+      shown,
+      extra: Math.max(0, list.length - shown.length),
+      ketentuan
+    };
+  }
+
   function hexAlpha(hex, alpha) {
     return /^#[0-9a-fA-F]{6}$/.test(String(hex || "")) ? hex + alpha : "rgba(0, 144, 218, 0.35)";
   }
@@ -784,6 +815,117 @@
     ctx.textAlign = "left";
   }
 
+  // Kartu paket versi Story 9:16: harga menjadi elemen paling dominan,
+  // label dan kecepatan kecil di atasnya, catatan hanya bila ada isi.
+  function drawPaketCardStory(ctx, paket, pal, x, y, w, h) {
+    const f = Math.max(0.8, Math.min(1.12, h / 200));
+    ctx.save();
+    ctx.shadowColor = "rgba(7, 41, 61, 0.2)";
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    roundRectPath(ctx, x, y, w, h, 26);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.38;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, x, y, w, h, 26);
+    ctx.stroke();
+    ctx.restore();
+
+    // Tepi kiri beraksen sebagai penanda paket.
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, 26);
+    ctx.clip();
+    const edge = ctx.createLinearGradient(x, y, x, y + h);
+    edge.addColorStop(0, pal.accent);
+    edge.addColorStop(1, pal.accent2);
+    ctx.fillStyle = edge;
+    ctx.fillRect(x, y, 10, h);
+    ctx.restore();
+
+    const pad = 28;
+    const labelSize = Math.round(19 * f);
+    const label = String(paket.label || "Paket").toUpperCase();
+    setFont(ctx, "700", labelSize, BODY_FONT);
+    const labelW = Math.max(120, Math.min(w - pad * 2 - 190, ctx.measureText(label).width + 36));
+    fillRoundRect(ctx, x + pad, y + 18, labelW, Math.round(32 * f), 16, pal.accent);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    setFont(ctx, "700", labelSize, BODY_FONT);
+    ctx.fillText(label, x + pad + 18, y + 18 + Math.round(22 * f));
+
+    const nilaiTeks = String(paket.nilai || paket.kecepatan || "").trim();
+    const satuanTeks = String(paket.satuan || "").trim();
+    if (nilaiTeks || satuanTeks) {
+      const numSize = Math.round(30 * f);
+      const unitSize = Math.round(20 * f);
+      setFont(ctx, "800", numSize, HEAD_FONT);
+      const numW = ctx.measureText(nilaiTeks).width;
+      setFont(ctx, "700", unitSize, BODY_FONT);
+      const unitW = satuanTeks ? ctx.measureText(satuanTeks).width : 0;
+      let sx = x + w - pad - (numW + (unitW ? 8 + unitW : 0));
+      const speedBase = y + 18 + Math.round(24 * f);
+      ctx.fillStyle = pal.text;
+      setFont(ctx, "800", numSize, HEAD_FONT);
+      ctx.fillText(nilaiTeks, sx, speedBase);
+      if (unitW) {
+        sx += numW + 8;
+        ctx.fillStyle = pal.accent;
+        setFont(ctx, "700", unitSize, BODY_FONT);
+        ctx.fillText(satuanTeks, sx, speedBase);
+      }
+    }
+
+    const rp = String(paket.mataUang || "Rp").trim() || "Rp";
+    const per = String(paket.periode || "").trim();
+    const hargaTeks = String(paket.harga || "").trim() || "Hubungi Kami";
+    const priceBase = y + Math.round(h * (paket.catatanLines.length ? 0.62 : 0.68));
+    setFont(ctx, "700", Math.round(24 * f), BODY_FONT);
+    const rpW = ctx.measureText(rp).width;
+    setFont(ctx, "600", Math.round(20 * f), BODY_FONT);
+    const perW = per ? ctx.measureText(per).width : 0;
+    const priceSize = fitFont(ctx, hargaTeks, w - pad * 2 - rpW - perW - 30, Math.round(72 * f), 40, "800", HEAD_FONT);
+    setFont(ctx, "800", priceSize, HEAD_FONT);
+    const hargaW = ctx.measureText(hargaTeks).width;
+    let hx = x + pad;
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "700", Math.round(24 * f), BODY_FONT);
+    ctx.fillText(rp, hx, priceBase - priceSize * 0.38);
+    hx += rpW + 8;
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "800", priceSize, HEAD_FONT);
+    ctx.fillText(hargaTeks, hx, priceBase);
+    if (per) {
+      hx += hargaW + 8;
+      ctx.fillStyle = pal.muted;
+      setFont(ctx, "600", Math.round(20 * f), BODY_FONT);
+      ctx.fillText(per, hx, priceBase);
+    }
+
+    const notes = paket.catatanLines || [];
+    if (notes.length) {
+      const divY = priceBase + Math.round(18 * f);
+      const dg = ctx.createLinearGradient(x + pad, divY, x + w - pad, divY);
+      dg.addColorStop(0, hexAlpha(pal.accent, "00"));
+      dg.addColorStop(0.5, hexAlpha(pal.accent, "8C"));
+      dg.addColorStop(1, hexAlpha(pal.accent2, "00"));
+      ctx.fillStyle = dg;
+      ctx.fillRect(x + pad, divY, w - pad * 2, 2);
+      const noteSize = Math.max(15, Math.round(17 * f));
+      let cy = divY + Math.round(22 * f);
+      notes.slice(0, 2).forEach((line) => {
+        if (cy > y + h - 12) return;
+        cy = drawTextBlock(ctx, "• " + line, x + pad, cy, w - pad * 2 - 8, {
+          size: noteSize, minSize: 13, weight: "500", color: pal.sub, family: BODY_FONT, lineHeight: 1.2, maxLines: 1, align: "left"
+        }) + 4;
+      });
+    }
+    ctx.textAlign = "left";
+  }
+
   function drawKetentuanBlock(ctx, data, pal, x, y, w, h) {
     const items = normalizeKetentuan(data);
     if (!items.length) return;
@@ -891,6 +1033,85 @@
     drawPriceCard(ctx, data, pal, 90, priceY, 900, 235, false);
     drawCTA(ctx, pal, 90, 1095, 560, null, data);
     drawFooter(ctx, data, inkPal, 90, 1228);
+  }
+
+  // Komposisi AI Visual khusus Story 9:16: latar AI penuh setinggi kanvas
+  // (bukan versi Feed yang diperbesar), teks tetap digambar kanvas agar akurat.
+  // Tiga posisi blok teks dipertahankan seperti versi Feed.
+  function drawAiVisualStory(ctx, data, pal, posisi) {
+    const SW = RATIOS.story.w;
+    const SH = RATIOS.story.h;
+    const SAFE_TOP = 150;
+    const SAFE_BOTTOM = 420;
+    const bg = data.aiBackgroundSource || data.photoSource;
+    if (!(bg && drawPhotoCover(ctx, bg, 0, 0, SW, SH, null, 0.45))) {
+      gradientBg(ctx, pal, false, SW, SH);
+      decorCircles(ctx, pal, SW, SH);
+    }
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 820);
+    topScrim.addColorStop(0, posisi === "atas" ? "rgba(0,0,0,0.82)" : "rgba(0,0,0,0.6)");
+    topScrim.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, SW, 820);
+    const bottomScrim = ctx.createLinearGradient(0, 900, 0, SH);
+    bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
+    bottomScrim.addColorStop(1, posisi === "bawah" ? "rgba(0,0,0,0.86)" : "rgba(0,0,0,0.62)");
+    ctx.fillStyle = bottomScrim;
+    ctx.fillRect(0, 900, SW, SH - 900);
+
+    const inkPal = Object.assign({}, pal, { text: "#ffffff", sub: "#e5e7eb", muted: "#cbd5e1" });
+    drawBadge(ctx, data, pal, 90, SAFE_TOP, 460);
+    drawPlatformPill(ctx, data, pal, 760, SAFE_TOP, 230);
+    const harga = String(data.harga || "").trim();
+    const ctaY = SH - SAFE_BOTTOM - 140; // 1360: CTA tetap di atas safe area bawah
+    const footerY = SH - SAFE_BOTTOM - 22; // 1478
+
+    if (posisi === "atas") {
+      const afterTitle = drawTextBlock(ctx, data.produk || "Nama Produk Promo", 90, 300, 900, {
+        size: 68, minSize: 38, weight: "800", color: inkPal.text, family: HEAD_FONT, lineHeight: 1.2, maxLines: 2
+      });
+      const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 28, 900, {
+        size: 30, minSize: 21, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2
+      });
+      if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(after + 30, 560), 900, 230, false, true);
+      drawCTA(ctx, pal, 90, ctaY, 560, null, data);
+      drawFooter(ctx, data, inkPal, 90, footerY);
+      return;
+    }
+    if (posisi === "kiri") {
+      const afterTitle = drawTextBlock(ctx, data.produk || "Nama Produk Promo", 90, 470, 620, {
+        size: 60, minSize: 34, weight: "800", color: inkPal.text, family: HEAD_FONT, lineHeight: 1.2, maxLines: 3
+      });
+      const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 26, 620, {
+        size: 28, minSize: 20, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 3
+      });
+      if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(Math.max(after + 28, 760), 980), 560, 230, true, true);
+      drawCTA(ctx, pal, 90, ctaY, 520, null, data);
+      drawFooter(ctx, data, inkPal, 90, footerY);
+      return;
+    }
+    const afterTitle = drawTextBlock(ctx, data.produk || "Nama Produk Promo", 90, 860, 900, {
+      size: 64, minSize: 36, weight: "800", color: inkPal.text, family: HEAD_FONT, lineHeight: 1.2, maxLines: 2
+    });
+    const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 28, 900, {
+      size: 30, minSize: 21, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2
+    });
+    if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(after + 26, 1140), 900, 210, false, true);
+    drawCTA(ctx, pal, 90, ctaY, 560, null, data);
+    drawFooter(ctx, data, inkPal, 90, footerY);
+  }
+
+  // AI Penuh versi Story: latar AI menutup seluruh 1080x1920 tanpa letterbox.
+  function drawAiPenuhStory(ctx, data, pal) {
+    const SW = RATIOS.story.w;
+    const SH = RATIOS.story.h;
+    const bg = data.aiBackgroundSource || data.photoSource;
+    if (bg && drawPhotoCover(ctx, bg, 0, 0, SW, SH, null, 0.45)) return;
+    gradientBg(ctx, pal, false, SW, SH);
+    decorCircles(ctx, pal, SW, SH);
+    drawBadge(ctx, data, pal, 90, 150, 460);
+    drawPlatformPill(ctx, data, pal, 760, 150, 230);
+    titleAndAudience(ctx, data, pal, 90, 320, 900, 74, 40, 32);
   }
 
   const LAYOUT_FNS = {
@@ -1734,6 +1955,170 @@
     }
   };
 
+  // Paket Harga versi Story 9:16: kartu bertumpuk vertikal, harga dominan,
+  // CTA + kontak di atas safe area bawah (UI Reels/TikTok). Ketentuan dan
+  // kontak hanya digambar bila ada isinya; tidak ada instruksi formulir.
+  function drawPaketHargaStory(ctx, data, pal) {
+    const SW = RATIOS.story.w;
+    const SH = RATIOS.story.h;
+    const SAFE_TOP = 150;
+    const SAFE_BOTTOM = 420;
+    const margin = 84;
+    const contentW = SW - margin * 2;
+    const contentBottom = SH - SAFE_BOTTOM; // 1500
+
+    gradientBg(ctx, pal, false, SW, SH);
+
+    // Header ringkas: logo tema Indibiz atau monogram brand pengguna.
+    const temaIndibiz = isTemaIndibiz(data);
+    const logoY = SAFE_TOP;
+    const logoH = 64;
+    if (temaIndibiz) {
+      let drewLogo = drawStaticContain(ctx, getStaticAsset("danantara"), margin, logoY, 200, logoH);
+      if (!drewLogo) {
+        ctx.fillStyle = pal.text;
+        ctx.textAlign = "left";
+        setFont(ctx, "800", 26, HEAD_FONT);
+        ctx.fillText("Danantara", margin, logoY + 30);
+        setFont(ctx, "600", 18, BODY_FONT);
+        ctx.fillText("Indonesia", margin, logoY + 54);
+      }
+      drewLogo = drawStaticContain(ctx, getStaticAsset("indibizLogo"), margin + 280, logoY - 4, 380, logoH + 8);
+      if (!drewLogo) {
+        ctx.fillStyle = pal.accent;
+        ctx.textAlign = "center";
+        setFont(ctx, "800", 44, HEAD_FONT);
+        ctx.fillText("indibiz", SW / 2, logoY + 46);
+      }
+      const telkomX = SW - margin - 190;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#111827";
+      setFont(ctx, "800", 28, HEAD_FONT);
+      ctx.fillText("Telkom", telkomX, logoY + 30);
+      ctx.fillStyle = pal.text;
+      setFont(ctx, "600", 16, BODY_FONT);
+      ctx.fillText("Indonesia", telkomX + 1, logoY + 53);
+      const flameX = telkomX + 152;
+      const flameY = logoY + 44;
+      const petalColors = ["#f7941d", "#f26522", "#ed1c24", "#f26522", "#f7941d"];
+      [-52, -26, 0, 26, 52].forEach((deg, i) => {
+        ctx.save();
+        ctx.translate(flameX, flameY);
+        ctx.rotate((deg * Math.PI) / 180);
+        ctx.fillStyle = petalColors[i];
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(9, -17, 0, -34);
+        ctx.quadraticCurveTo(-9, -17, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      });
+    } else {
+      const brandTeks = String(data.brand || "").trim();
+      const inisial = brandTeks
+        ? brandTeks.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase()
+        : "?";
+      const mg = ctx.createLinearGradient(margin, logoY, margin + 60, logoY + 60);
+      mg.addColorStop(0, pal.accent);
+      mg.addColorStop(1, pal.accent2);
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(margin + 30, logoY + 30, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      setFont(ctx, "800", 26, HEAD_FONT);
+      ctx.fillText(inisial, margin + 30, logoY + 40);
+      ctx.textAlign = "left";
+      ctx.fillStyle = pal.text;
+      const brandSize = fitFont(ctx, brandTeks || "Merek Anda", 540, 36, 22, "800", HEAD_FONT);
+      setFont(ctx, "800", brandSize, HEAD_FONT);
+      ctx.fillText(brandTeks || "Merek Anda", margin + 76, logoY + 38);
+      const brandSub = [String(data.kota || "").trim(), String(data.periode || "").trim()].filter(Boolean).join(" · ");
+      if (brandSub) {
+        ctx.fillStyle = pal.muted;
+        setFont(ctx, "600", 19, BODY_FONT);
+        ctx.fillText(brandSub, margin + 76, logoY + 64);
+      }
+    }
+    ctx.textAlign = "left";
+    ctx.fillStyle = accentGradient(ctx, margin, SAFE_TOP + 88, contentW, pal);
+    ctx.fillRect(margin, SAFE_TOP + 88, contentW, 4);
+
+    // Headline maksimal 2 baris, subheadline opsional.
+    const headlineRaw = String(
+      data.paketHeadline || data.produk || (temaIndibiz ? "Internet Cepat\nCuan Makin Dahsyat!" : "Daftar Paket Kami")
+    ).trim();
+    let hlSize = 76;
+    let hlLines = [];
+    while (hlSize >= 38) {
+      ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
+      hlLines = headlineRaw.indexOf("\n") >= 0 ? headlineRaw.split("\n").filter(Boolean) : wrapText(ctx, headlineRaw, contentW);
+      if (hlLines.length <= 2 && hlLines.every((l) => ctx.measureText(l).width <= contentW)) break;
+      hlSize -= 4;
+    }
+    let hy = 342;
+    hlLines.slice(0, 2).forEach((line) => {
+      ctx.save();
+      ctx.font = `italic 800 ${hlSize}px ${HEAD_FONT}`;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+      ctx.lineWidth = 14;
+      ctx.textAlign = "center";
+      ctx.strokeText(line, SW / 2, hy);
+      ctx.fillStyle = pal.text;
+      ctx.fillText(line, SW / 2, hy);
+      ctx.restore();
+      hy += Math.round(hlSize * 1.1);
+    });
+    ctx.textAlign = "left";
+
+    const subRaw =
+      String(data.paketSubheadline || data.audiens || "").trim() ||
+      (temaIndibiz ? "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!" : "");
+    const afterSub = subRaw
+      ? drawTextBlock(ctx, subRaw, SW / 2, hy + 8, 860, {
+          size: 29, minSize: 21, weight: "600", color: pal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2, align: "center"
+        })
+      : hy + 8;
+
+    const plan = storyPaketPlan(data);
+    const kontak = String(data.kontak || (data.brandKit && data.brandKit.kontak) || "").trim();
+    const ctaY = kontak ? 1358 : 1398;
+    const bottomZoneTop = ctaY - 26;
+    const gridTop = Math.max(560, afterSub + 22);
+    const gap = 16;
+    const extraReserve = plan.extra ? 30 : 0;
+    const ketReserve = plan.ketentuan.length ? 132 : 0;
+    const cardsAvail = Math.max(0, bottomZoneTop - gridTop - extraReserve - ketReserve - (ketReserve ? 18 : 0));
+    const count = plan.shown.length;
+    const cardH = count
+      ? Math.max(132, Math.min(230, Math.floor((cardsAvail - (count - 1) * gap) / count)))
+      : 0;
+
+    plan.shown.forEach((paket, i) => {
+      drawPaketCardStory(ctx, paket, pal, margin, gridTop + i * (cardH + gap), contentW, cardH);
+    });
+    let cursorY = count ? gridTop + count * cardH + (count - 1) * gap : gridTop;
+    if (plan.extra) {
+      drawTextBlock(ctx, `+${plan.extra} paket lainnya`, SW / 2, cursorY + 22, contentW, {
+        size: 22, minSize: 18, weight: "600", color: pal.muted, family: BODY_FONT, lineHeight: 1.2, maxLines: 1, align: "center"
+      });
+      cursorY += 30;
+    }
+    if (plan.ketentuan.length) {
+      const ketH = Math.min(132, bottomZoneTop - cursorY - 18);
+      if (ketH >= 80) drawKetentuanBlock(ctx, data, pal, margin, cursorY + 18, contentW, ketH);
+    }
+
+    drawCTA(ctx, pal, (SW - 620) / 2, ctaY, 620, null, data);
+    if (kontak) {
+      drawTextBlock(ctx, "Hubungi Kami: " + kontak, SW / 2, contentBottom - 28, 900, {
+        size: 25, minSize: 18, weight: "600", color: pal.text, family: BODY_FONT, lineHeight: 1.2, maxLines: 1, align: "center"
+      });
+    }
+  }
+
   function layoutName(spec, data) {
     const layout = LAYOUTS.find((l) => l.id === spec.layoutId);
     if (!layout) return spec.layoutId;
@@ -1761,16 +2146,44 @@
     return pal;
   }
 
+  // Layout yang punya komposisi 9:16 native. Layout lain memakai fallback
+  // Feed + latar blur seperti sebelumnya agar hasil lamanya tidak berubah.
+  const STORY_LAYOUT_FNS = {
+    "paket-harga": drawPaketHargaStory,
+    "ai-visual": (ctx, data, pal) => drawAiVisualStory(ctx, data, pal, "bawah"),
+    "ai-visual-atas": (ctx, data, pal) => drawAiVisualStory(ctx, data, pal, "atas"),
+    "ai-visual-kiri": (ctx, data, pal) => drawAiVisualStory(ctx, data, pal, "kiri"),
+    "ai-penuh": drawAiPenuhStory
+  };
+
+  // Gambar langsung di kanvas output 1080x1920 (tanpa letterbox/blur).
+  // Mengembalikan palette, atau null bila layout belum punya versi Story.
+  function renderStory(data, spec, target) {
+    const layoutId = (spec && spec.layoutId) || "hero";
+    const fn = STORY_LAYOUT_FNS[layoutId];
+    if (!fn) return null;
+    target.width = RATIOS.story.w;
+    target.height = RATIOS.story.h;
+    const ctx = target.getContext("2d");
+    const pal = getPalette((spec && spec.paletteId) || preferredPaletteId(data), data || {});
+    fn(ctx, data || {}, pal);
+    drawGrain(ctx, RATIOS.story.w, RATIOS.story.h);
+    return pal;
+  }
+
   function renderSpec(data, spec, canvas) {
     const target = canvas || document.getElementById("posterCanvas");
     if (!target) return null;
     const ratio = ratioFor(spec, data || {});
+    if (ratio.id === "story" && renderStory(data, spec, target)) {
+      return target.toDataURL("image/png");
+    }
     if (ratio.id !== "story") {
       renderInner(data, spec, target);
       return target.toDataURL("image/png");
     }
-    // Story/Reels 9:16: render desain 4:5 di tengah atas latar blur dari
-    // gambar yang sama, dengan safe-area vertikal agar teks tidak terpotong.
+    // Fallback Story untuk layout yang belum punya komposisi 9:16 native:
+    // desain 4:5 di tengah latar blur dari gambar yang sama.
     const inner = document.createElement("canvas");
     const pal = renderInner(data, spec, inner);
     target.width = ratio.w;
@@ -1928,6 +2341,9 @@
     },
     normalizeKetentuan(data) {
       return normalizeKetentuan(data);
+    },
+    storyPaketPlan(data) {
+      return storyPaketPlan(data);
     },
     getStaticAsset(key) {
       return getStaticAsset(key);

@@ -173,4 +173,37 @@ cek("isTemaIndibiz hanya dari paketTema", () => {
   assert.equal(Poster.isPaketMode({ templatePoster: "paket-harga" }), true);
 });
 
+// --- Rencana komposisi Story 9:16 ------------------------------------------
+const paketContoh = (n) =>
+  Array.from({ length: n }, (_, i) => ({ label: "Paket " + (i + 1), nilai: String(10 * (i + 1)), satuan: "Mbps", harga: String(100000 * (i + 1)) }));
+
+cek("story plan: maksimal 4 kartu tanpa Ketentuan", () => {
+  const plan = Poster.storyPaketPlan({ paketHarga: paketContoh(6) });
+  assert.equal(plan.total, 6);
+  assert.equal(plan.shown.length, 4);
+  assert.equal(plan.extra, 2);
+  assert.deepEqual(Array.from(plan.ketentuan), []);
+});
+
+cek("story plan: 3 kartu bila Ketentuan ikut tampil", () => {
+  const plan = Poster.storyPaketPlan({ paketHarga: paketContoh(5), ketentuan: ["Syarat satu", "Syarat dua"] });
+  assert.equal(plan.shown.length, 3);
+  assert.equal(plan.extra, 2);
+  assert.deepEqual(Array.from(plan.ketentuan), ["Syarat satu", "Syarat dua"]);
+});
+
+cek("story plan: data kosong tetap bersih", () => {
+  const plan = Poster.storyPaketPlan({});
+  assert.equal(plan.total, 0);
+  assert.equal(plan.shown.length, 0);
+  assert.equal(plan.extra, 0);
+  assert.deepEqual(Array.from(plan.ketentuan), []);
+});
+
+cek("story plan: 3 paket + Ketentuan tidak memotong kartu", () => {
+  const plan = Poster.storyPaketPlan({ paketHarga: paketContoh(3), ketentuan: ["Syarat"] });
+  assert.equal(plan.shown.length, 3);
+  assert.equal(plan.extra, 0);
+});
+
 console.log("\nSemua " + passed + " uji lulus.");

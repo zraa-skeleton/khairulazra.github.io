@@ -7,7 +7,7 @@
 > adalah catatan sejarahnya.
 
 Terakhir diperbarui: 13 Desember 2026
-Branch kerja lokal: `fitur/paket-harga-universal` (**belum di-push ke GitHub**)
+Branch kerja: `main` (push ke GitHub dilakukan setelah uji lulus)
 Link lokal: http://127.0.0.1:8765/index.html
 
 ---
@@ -189,6 +189,19 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ---
 
+## Fase M — Komposisi 9:16 native + varian Story AI (13 Des 2026)
+
+- [x] ~~Pemisahan kanvas layout dan output: `renderStory()` menggambar langsung di 1080×1920; helper ukuran dinamis tanpa mengubah Feed~~
+- [x] ~~Paket Harga Story: kartu bertumpuk vertikal (maks. 3–4), harga dominan, CTA + kontak di atas safe area UI Reels/TikTok~~
+- [x] ~~Ketentuan hanya digambar bila ada isi; paket/kontak kosong disembunyikan; tidak ada instruksi formulir di poster~~
+- [x] ~~AI Visual Story native (bawah/atas/kiri): latar AI full-bleed 9:16 + teks kanvas akurat; AI Penuh ikut full-bleed~~
+- [x] ~~Fallback layout lain tetap memakai jalur lama; hasil Feed 4:5 identik piksel-per-piksel dengan engine sebelumnya~~
+- [x] ~~Uji `node tests/paket.test.js` (20 uji) dan `node tests/sync.test.js` (15 uji)~~
+- [x] ~~Verifikasi Chrome headless: regresi 6 layout Feed = 0 beda piksel; Story 1080×1920 tanpa konten di bawah y=1500~~
+- [ ] Uji ulang di HP Android pengguna
+
+---
+
 ## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
 
 | Commit | Isi | Tanggal |
@@ -213,4 +226,6 @@ Link lokal: http://127.0.0.1:8765/index.html
 - Satu engine/layout generik **“Paket Harga”**; perlakuan khusus Telkom hanya lewat **preset/tema Indibiz** yang bisa dipasang-dilepas.
 - Nilai internal mode tidak berubah (`""` = Harga Tunggal, `"paket-harga"` = Multi-Paket) demi kompatibilitas data lama.
 - Format data tersimpan `paketHarga`/`ketentuan`/`paketTema` tidak memerlukan migrasi skema (kolom JSONB `brand_kits.data`).
-- Selama belum ada perintah pemilik: **jangan push ke GitHub** dan jangan jalankan seed SQL ke database live.
+- Komposisi Story 9:16 native saat ini tersedia untuk **Paket Harga**, **AI Visual (bawah/atas/kiri)**, dan **AI Penuh**; layout lain tetap memakai fallback 4:5 + latar blur sampai punya komposisi vertikalnya sendiri.
+- Safe area Story 9:16: konten kritis berada di y 150–1500 dari kanvas 1920 (atas 150, bawah 420 untuk UI Reels/TikTok).
+- Pemilik sudah memerintahkan push ke `main` (13 Des 2026) setelah uji lulus; deploy GitHub Pages diverifikasi di https://zraa-skeleton.github.io/khairulazra.github.io/projects/content-automator/index.html
