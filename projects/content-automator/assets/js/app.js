@@ -1265,14 +1265,18 @@
         : aiCatalog;
     if (!Array.isArray(katalog) || !katalog.length) return;
     const pilih = (kind, pola) => {
-      if (!paksa && window.ContentAIProvider.getActiveProviderId(kind)) return;
+      if (!paksa && window.ContentAIProvider.getActiveProviderId(kind)) return true;
       const found = katalog.find(
         (p) => p.kind === kind && pola.test((p.label || "") + " " + (p.model || ""))
       );
-      if (found) window.ContentAIProvider.setActiveProviderId(kind, found.id);
+      if (!found) return false;
+      window.ContentAIProvider.setActiveProviderId(kind, found.id);
+      return true;
     };
     pilih("text", /gemini/i);
-    pilih("image", /cloudflare|flux/i);
+    // Utamakan Cloudflare; FLUX hanya cadangan bila Cloudflare tidak ada.
+    // (Label "Hugging Face FLUX" juga mengandung FLUX, jadi jangan satu pola.)
+    if (!pilih("image", /cloudflare/i)) pilih("image", /flux/i);
     renderProviderCards();
     refreshModeStatus();
     perbaruiModeCepatAI();
