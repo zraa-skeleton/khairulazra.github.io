@@ -220,6 +220,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | `6c7a212` | Pindahkan tombol Beri Masukan ke bawah Tentang & Privasi | 13 Des 2026 |
 | `065c8d2` | Tombstone sinkron: jadwal yang dihapus tidak muncul lagi; baris akunnya ikut dihapus saat sync berhasil (tetap tersimpan bila offline) | 13 Des 2026 |
 | `9cd23ac` | Rapikan Studio (hasil hanya di langkah 3, hapus penomoran ganda), pemilih logo & placeholder netral, hapus Kembali duplikat, pisah halaman Akun/Sinkronisasi, 3 komposisi AI Visual, hapus layout Stiker Promo | 13 Des 2026 |
+| `f4ee690` | Komposisi 9:16 native: pemisahan kanvas layout/output, Paket Harga Story (kartu bertumpuk, safe area UI), AI Visual Story (bawah/atas/kiri), AI Penuh full-bleed, 4 uji Story baru; Feed 4:5 terverifikasi 0 beda piksel | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
