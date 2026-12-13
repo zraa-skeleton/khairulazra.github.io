@@ -30,6 +30,7 @@
   --chrome-b: #b9b9c2;
   --chrome-c: #6c6c75;
   --toast-bg: #141418;
+  --toast-text: #f4f4f5;
   --shadow: 0 18px 40px rgb(0 0 0 / 0.55);
   --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -64,6 +65,7 @@
   --chrome-b: #111113;
   --chrome-c: #71717a;
   --toast-bg: #18181b;
+  --toast-text: #f4f4f5;
   --shadow: 0 18px 40px rgb(17 17 19 / 0.16);
 }
 
@@ -1324,7 +1326,7 @@ button:disabled {
 .toast {
   background: var(--toast-bg);
   border: 1px solid var(--accent);
-  color: var(--text-main);
+  color: var(--toast-text);
   padding: 0.55rem 0.9rem;
   border-radius: 8px;
   font-size: 0.8rem;
