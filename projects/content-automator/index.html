@@ -620,17 +620,17 @@
         <p class="page-desc">Lihat jadwal tayang hasil generate dan tandai konten yang sudah benar-benar diposting manual. Jadwal trial tersimpan lokal per browser.</p>
       </div>
 <section class="panel schedule-panel">
-      <div class="panel-head space-between">
+      <div class="panel-head schedule-head">
         <div class="head-left">
-          <h2>Kalender Publikasi &amp; Antrean Konten</h2>
+          <h2>Kalender &amp; Antrean Konten</h2>
+          <div class="schedule-stats">
+            <span class="stat-pill" id="statTerjadwal">0 Terjadwal</span>
+            <span class="stat-pill stat-ok" id="statTayang">0 Tayang</span>
+          </div>
         </div>
-        <div class="schedule-stats">
-          <span class="stat-pill" id="statTerjadwal">0 Terjadwal</span>
-          <span class="stat-pill stat-ok" id="statTayang">0 Tayang</span>
-          <button type="button" class="btn-mini" id="btnEksporJadwal" onclick="eksporJadwalJSON()" title="Unduh salinan jadwal (JSON) dari browser ini">
-            &#11015; Ekspor JSON
-          </button>
-        </div>
+        <button type="button" class="btn-mini btn-ekspor-jadwal" id="btnEksporJadwal" onclick="eksporJadwalJSON()" title="Unduh salinan jadwal (JSON) dari browser ini" aria-label="Ekspor jadwal sebagai JSON">
+          &#11015;<span> Ekspor</span>
+        </button>
       </div>
 
       <div class="form-group cal-search">
