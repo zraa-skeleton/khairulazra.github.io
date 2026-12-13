@@ -786,6 +786,7 @@
 
   function drawKetentuanBlock(ctx, data, pal, x, y, w, h) {
     const items = normalizeKetentuan(data);
+    if (!items.length) return;
     ctx.textAlign = "left";
     ctx.fillStyle = pal.text;
     setFont(ctx, "800", 28, HEAD_FONT);
@@ -1645,22 +1646,14 @@
       const ketBeside = ketBesidePaket;
       // Tinggi kartu dihitung dari ruang yang benar-benar tersedia agar
       // grid + ketentuan + kotak kontak tidak saling menumpuk.
-      const ketReserve = ketBeside ? 0 : 185;
+      const ketReserve = ketBeside ? 0 : normalizeKetentuan(data).length ? 185 : 0;
       const availGridH = H - margin - (138 + 22) - ketReserve - gridTop;
       const cardHMax = rows === 1 ? 280 : rows === 2 ? 268 : rows === 3 ? 216 : 188;
       const cardH = Math.max(150, Math.min(cardHMax, Math.floor((availGridH - (rows - 1) * 18) / rows)));
       let gridBottom;
       if (!list.length) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(0, 144, 218, 0.5)";
-        ctx.lineWidth = 3;
-        roundRectPath(ctx, margin, gridTop, contentW, 180, 20);
-        ctx.stroke();
-        ctx.restore();
-        drawTextBlock(ctx, "Belum ada paket harga. Tambahkan paket di formulir (satu paket per baris), lalu poster diperbarui otomatis.", margin + 60, gridTop + 78, contentW - 120, {
-          size: 28, minSize: 20, weight: "600", color: pal.muted, family: BODY_FONT, lineHeight: 1.4, maxLines: 3, align: "center"
-        });
-        gridBottom = gridTop + 180;
+        // Jangan cetak instruksi formulir di dalam poster; biarkan bersih.
+        gridBottom = gridTop;
       } else {
         list.forEach((paket, i) => {
           const col = i % cols;
