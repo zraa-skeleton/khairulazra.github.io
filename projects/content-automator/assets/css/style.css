@@ -3140,14 +3140,14 @@ button:disabled {
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     text-decoration: none;
     border-radius: 10px;
-    padding: 0.2rem;
+    padding: 0.2rem 0.1rem;
   }
   .mobile-tab svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
   }
   .mobile-tab.is-active {
     color: var(--text-main);
@@ -3155,9 +3155,9 @@ button:disabled {
     font-weight: 700;
   }
   .mobile-tab.is-active svg {
-    width: 46px;
-    height: 28px;
-    padding: 3px 12px;
+    width: 40px;
+    height: 26px;
+    padding: 3px 9px;
     box-sizing: border-box;
     border-radius: 999px;
     background: rgb(var(--accent-rgb) / 0.14);
