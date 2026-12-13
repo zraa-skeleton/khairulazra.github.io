@@ -140,7 +140,8 @@ Pratinjau prompt tetap tersedia di halaman Mode.
   lagi jadwal contoh yang dibuat otomatis.
 - Setelah masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis.
   Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal
-  yang dihapus otomatis dari akun, dan konflik dipertahankan di perangkat lalu
+  yang dihapus otomatis dari akun (penghapusan hanya diteruskan bila pengguna
+  sendiri menghapus jadwal), dan konflik dipertahankan di perangkat lalu
   dilaporkan. Brand Kit yang berbeda tidak ditimpa diam-diam: pengguna memilih
   versi akun atau versi lokal.
 - Aplikasi dapat dipasang di layar utama (PWA). Service worker hanya

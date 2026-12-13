@@ -139,6 +139,18 @@ cek("perbandingan Brand Kit mengabaikan urutan kunci", () => {
   assert.equal(Sync.samaBrandKit(a, { ...b, brand: "Lain" }), false);
 });
 
+cek("tombstone membuang jadwal yang sudah dihapus dari daftar akun", () => {
+  const daftar = [jadwal("A1"), jadwal("A2"), jadwal("A3")];
+  const hasil = Sync.saringTombstone(daftar, { A2: 123 });
+  assert.deepEqual(hasil.map((s) => s.id), ["A1", "A3"]);
+});
+
+cek("tombstone kosong tidak mengubah daftar", () => {
+  const daftar = [jadwal("A1"), jadwal("A2")];
+  assert.equal(Sync.saringTombstone(daftar, {}).length, 2);
+  assert.equal(Sync.saringTombstone(daftar, null).length, 2);
+});
+
 cek("ringkasan Brand Kit menyebut nama, paket, dan tema", () => {
   const teks = Sync.ringkasBrandKit({ brand: "Indibiz", paketHarga: [{}, {}], paketTema: "indibiz" });
   assert.equal(teks, "Indibiz · 2 paket · indibiz");

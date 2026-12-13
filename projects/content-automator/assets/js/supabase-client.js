@@ -347,6 +347,62 @@
   let brandKitAkunTerakhir = null;
   let timerSyncOtomatis = null;
 
+  // Penanda jadwal yang dihapus pengguna. Disimpan per akun sampai DELETE ke
+  // Supabase berhasil, agar auto-sync tidak memunculkan kembali jadwal itu.
+  const KUNCI_TOMBSTONE = "ca_schedule_tombstones_v1";
+
+  function bacaTombstone() {
+    try {
+      const raw = localStorage.getItem(KUNCI_TOMBSTONE);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function simpanTombstone(map) {
+    try {
+      localStorage.setItem(KUNCI_TOMBSTONE, JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function daftarTombstone() {
+    if (!isSignedIn()) return {};
+    const map = bacaTombstone();
+    const uid = getUser().id;
+    return map[uid] && typeof map[uid] === "object" ? map[uid] : {};
+  }
+
+  function catatTombstone(id) {
+    if (!id || !isSignedIn()) return;
+    const map = bacaTombstone();
+    const uid = getUser().id;
+    map[uid] = map[uid] && typeof map[uid] === "object" ? map[uid] : {};
+    map[uid][String(id)] = Date.now();
+    simpanTombstone(map);
+  }
+
+  function hapusTombstone(id) {
+    if (!id || !isSignedIn()) return;
+    const map = bacaTombstone();
+    const uid = getUser().id;
+    if (map[uid] && map[uid][String(id)]) {
+      delete map[uid][String(id)];
+      if (!Object.keys(map[uid]).length) delete map[uid];
+      simpanTombstone(map);
+    }
+  }
+
+  function bersihkanTombstone() {
+    if (!isSignedIn()) return;
+    const map = bacaTombstone();
+    delete map[getUser().id];
+    simpanTombstone(map);
+  }
+
+  window.catatJadwalDihapus = catatTombstone;
+
   // Sync v2-lite: jangan menunggu pengguna menekan tombol. Setiap perubahan
   // jadwal, tab kembali aktif, atau koneksi pulih dijadwalkan sekali dengan
   // jeda singkat. Aturan gabung tetap sama (tidak menghapus data akun).
@@ -441,11 +497,31 @@
 
       // 1) Jadwal: tarik dari akun, gabung per ID, lalu dorong hasil gabungan.
       const lokal = window.ContentScheduler ? window.ContentScheduler.getSchedules() : [];
+      const tombstones = daftarTombstone();
       const awan = await loadSchedulesCloud();
+      const awanBersih = merge.saringTombstone
+        ? merge.saringTombstone(awan, tombstones)
+        : awan.filter((s) => !tombstones[String((s && s.id) || "")]);
       if (merge.gabungJadwal && window.ContentScheduler) {
-        const hasil = merge.gabungJadwal(lokal, awan);
+        const hasil = merge.gabungJadwal(lokal, awanBersih);
         window.ContentScheduler.replaceSchedules(hasil.daftar);
         if (hasil.daftar.length) await syncSchedules(hasil.daftar);
+        // Penghapusan lokal ikut diselesaikan di akun; tombstone baru dilepas
+        // setelah DELETE berhasil agar tidak muncul lagi saat sync berikutnya.
+        for (const id of Object.keys(tombstones)) {
+          try {
+            await db(
+              "schedules?user_id=eq." +
+                encodeURIComponent(getUser().id) +
+                "&schedule_id=eq." +
+                encodeURIComponent(id),
+              "DELETE",
+              null,
+              "return=minimal"
+            );
+            hapusTombstone(id);
+          } catch (_) {}
+        }
         ringkas.ditarik = hasil.ditarik;
         ringkas.konflik = hasil.konflik;
         ringkas.demoDiabaikan = hasil.demoDiabaikan;
@@ -642,12 +718,14 @@
     await db("schedules?user_id=eq." + uid, "DELETE", null, "return=minimal");
     await db("projects?user_id=eq." + uid, "DELETE", null, "return=minimal");
     await db("brand_kits?user_id=eq." + uid, "DELETE", null, "return=minimal");
+    bersihkanTombstone();
   }
 
   async function deleteAccount() {
     requireReady();
     // RPC security definer di schema.sql; hanya menghapus akun pemanggil.
     await request("/rest/v1/rpc/delete_own_account", { method: "POST", body: {}, auth: true });
+    bersihkanTombstone();
     clearSession();
   }
 
@@ -961,8 +1039,12 @@
   window.muatJadwalCloud = async function () {
     try {
       const merge = window.ContentSyncMerge || {};
+      const tombstones = daftarTombstone();
       const semua = await withBusy("btnMuatJadwalCloud", "Memuat…", () => loadSchedulesCloud());
-      const list = (semua || []).filter((s) => !(merge.adalahJadwalDemoLama && merge.adalahJadwalDemoLama(s)));
+      const bersih = merge.saringTombstone
+        ? merge.saringTombstone(semua || [], tombstones)
+        : (semua || []).filter((s) => !tombstones[String((s && s.id) || "")]);
+      const list = bersih.filter((s) => !(merge.adalahJadwalDemoLama && merge.adalahJadwalDemoLama(s)));
       if (!list.length) {
         toast("Belum ada jadwal tersimpan di akun ini.");
         return;

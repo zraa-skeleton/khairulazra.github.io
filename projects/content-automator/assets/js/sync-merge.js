@@ -198,9 +198,19 @@
     return Object.assign({}, data || {}, { aiBackgroundSource: sumber });
   }
 
+  // Buang jadwal yang sudah dihapus pengguna (tombstone) dari daftar akun,
+  // agar auto-sync tidak memunculkannya kembali.
+  function saringTombstone(list, tombstone) {
+    const map = tombstone && typeof tombstone === "object" ? tombstone : {};
+    return (Array.isArray(list) ? list : []).filter(
+      (item) => !item || !item.id || !map[String(item.id)]
+    );
+  }
+
   window.ContentSyncMerge = {
     adalahJadwalDemoLama,
     gabungJadwal,
+    saringTombstone,
     brandLokalKosong,
     samaBrandKit,
     ringkasBrandKit,

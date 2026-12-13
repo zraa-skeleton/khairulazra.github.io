@@ -132,6 +132,7 @@
   }
 
   function deleteSchedule(id) {
+    if (window.catatJadwalDihapus) window.catatJadwalDihapus(id);
     schedules = schedules.filter((s) => s.id !== id);
     saveSchedules();
     renderAllScheduler();

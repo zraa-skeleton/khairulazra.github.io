@@ -118,7 +118,9 @@ Link lokal: http://127.0.0.1:8765/index.html
 - [x] ~~Brand Kit: muat otomatis bila formulir kosong; bila berbeda, tampilkan pilihan “Pakai Brand Kit dari Akun” / “Pertahankan Formulir Ini” (tidak menimpa diam-diam)~~
 - [x] ~~Hapus jadwal demo bawaan dan bersihkan salinan demo lama di perangkat; salinan demo di akun diabaikan saat sinkron~~
 - [x] ~~Uji otomatis `tests/sync.test.js` untuk aturan gabung, konflik, deteksi demo, dan Brand Kit~~
-- [ ] Sync v2: dorong perubahan otomatis (debounce), antrean offline, tombstone penghapusan, dan indikator konflik dua arah
+- [x] ~~Auto-push jadwal ter-debounce setelah perubahan lokal~~
+- [x] ~~Tombstone penghapusan: jadwal yang dihapus tidak muncul lagi dan baris akunnya ikut dihapus saat sync berhasil~~
+- [ ] Sync v2 penuh: antrean offline umum dan indikator konflik dua arah
 
 ### Fitur pertumbuhan lain
 
