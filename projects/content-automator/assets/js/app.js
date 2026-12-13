@@ -1911,6 +1911,56 @@
     return { teks: text, hashtags: "" };
   }
 
+  function perbaruiTombolSimpanProyek(keadaan) {
+    const btn = document.getElementById("btnSimpanProyek");
+    const st = document.getElementById("statusSimpanProyek");
+    if (!btn) return;
+    if (keadaan === "tersimpan") {
+      btn.disabled = false;
+      btn.textContent = "Tersimpan ✓";
+      if (st) st.textContent = "Tersimpan di akun. Perubahan caption/poster berikutnya memperbarui baris yang sama.";
+    } else if (keadaan === "menyimpan") {
+      btn.disabled = true;
+      btn.textContent = "Menyimpan…";
+      if (st) st.textContent = "Menyimpan ke akun…";
+    } else {
+      btn.disabled = !cloudProjectData;
+      btn.textContent = "Simpan ke Proyek";
+      if (st) st.textContent = cloudProjectData
+        ? "Belum disimpan. Klik untuk menambahkannya ke riwayat proyek."
+        : "Generate dulu, lalu simpan bila ingin masuk riwayat.";
+    }
+  }
+
+  window.simpanProyekSekarang = async function () {
+    if (!cloudProjectData) {
+      showToast("Generate dulu sebelum menyimpan proyek.");
+      return;
+    }
+    if (!window.ContentAccount || !window.ContentAccount.isSignedIn()) {
+      showToastDenganAksi("Masuk dulu untuk menyimpan proyek ke akun.", "Ke halaman Akun", "akun");
+      return;
+    }
+    perbaruiTombolSimpanProyek("menyimpan");
+    try {
+      const row = cloudProjectId
+        ? await window.ContentAccount.updateProject(cloudProjectId, cloudProjectData)
+        : await window.ContentAccount.saveProject(cloudProjectData);
+      if (row && row.id) cloudProjectId = row.id;
+      perbaruiTombolSimpanProyek("tersimpan");
+      showToast("Proyek disimpan ke akun Anda.");
+      if (window.muatRiwayatProyekCloud) window.muatRiwayatProyekCloud({ silent: true });
+    } catch (err) {
+      perbaruiTombolSimpanProyek("belum");
+      const detail = String((err && (err.userMessage || err.message)) || "").trim();
+      showToastDenganAksi(
+        "Gagal menyimpan proyek." + (detail ? " (" + detail.slice(0, 140) + ")" : ""),
+        "Ke halaman Akun",
+        "akun"
+      );
+    }
+  };
+
   // Sinkronkan perubahan pasca-Generate ke baris proyek cloud yang sama.
   // Kegagalan dilaporkan sekali secara jujur; data lokal tetap yang terbaru.
   async function syncProyekCloud(patch) {
@@ -2018,6 +2068,7 @@
     cloudProjectId = project && project.id ? project.id : null;
     cloudProjectData = JSON.parse(JSON.stringify(data));
     cloudSavePromise = null;
+    perbaruiTombolSimpanProyek(cloudProjectId ? "tersimpan" : "belum");
 
     activeScheduleId =
       data.scheduleId && window.ContentScheduler.getSchedules().some((s) => s.id === data.scheduleId)
@@ -2317,63 +2368,45 @@
         ? `Jadwal tersimpan untuk ${formData.tanggalTayang}.`
         : "Tidak ditambahkan ke kalender.";
 
-      // Fase C: bila pengguna masuk, simpan proyek ini ke akunnya juga.
+      // Simpan manual: payload disiapkan di sini, tetapi baru ditulis ke akun
+      // saat pengguna menekan "Simpan ke Proyek". Ini mencegah baris ganda di
+      // riwayat/caption proyek setiap kali generate.
       // Payload dibuat eksplisit dari field aman — tidak pernah berisi
       // kredensial provider atau bahan mentah selain caption/metadata.
-      if (window.ContentAccount && window.ContentAccount.isSignedIn()) {
-        cloudProjectId = null;
-        cloudProjectData = null;
-        const projectPayload = {
-          produk: formData.produk,
-          harga: formData.harga,
-          periode: formData.periode || "",
-          audiens: formData.audiens || "",
-          brand: formData.brand || "",
-          kota: formData.kota || "",
-          kategori: formData.kategori || "",
-          platform: formData.platform,
-          nada: formData.nada || "",
-          template: formData.template || "",
-          ratio: formData.ratio || "feed",
-          cta: formData.cta || "",
-          kontak: formData.kontak || "",
-          brandKit: formData.brandKit,
-          scheduleId: jadwalkanOtomatis ? newId : "",
-          thumbnail: buatThumbnailPoster(240),
-          tanggalTayang: formData.tanggalTayang,
-          pic: formData.pic || "",
-          varianLayout: formData.variantLayout || "",
-          varianPalet: formData.variantPalette || "",
-          caption: `${chosen.teks}\n\n${chosen.hashtags}`,
-          sumberCaption: aiCaptionMeta.label || "Engine lokal",
-          sumberPoster: posterSourceLabel,
-          providerAi: aiCaptionMeta.providerLabel || "",
-          modelTeks: aiCaptionMeta.textModel || "",
-          providerGambar: aiPosterMeta ? aiPosterMeta.imageProviderLabel || aiPosterMeta.providerLabel : "",
-          modelGambar: aiPosterMeta ? aiPosterMeta.imageModel : "",
-          aiMood: aiBrief ? aiBrief.mood || "" : "",
-          aiRationale: aiBrief ? aiBrief.rationale || "" : ""
-        };
-        cloudProjectData = projectPayload;
-        cloudSavePromise = window.ContentAccount.saveProject(projectPayload)
-          .then((row) => {
-            cloudProjectId = row && row.id ? row.id : cloudProjectId;
-            showToast("Proyek ini juga tersimpan ke akun Anda.");
-          })
-          .catch((err) => {
-            if (typeof console !== "undefined" && console.error) {
-              console.error("[ContentAutomator] Gagal menyimpan proyek ke akun:", (err && (err.userMessage || err.message)) || err);
-            }
-            const detailSimpan = String((err && (err.userMessage || err.message)) || "").trim();
-            showToastDenganAksi(
-              "Gagal menyimpan proyek ke akun." +
-                (detailSimpan ? " (" + detailSimpan.slice(0, 140) + ")" : "") +
-                " Data lokal tetap ada di browser ini.",
-              "Ke halaman Akun",
-              "akun"
-            );
-          });
-      }
+      cloudProjectId = null;
+      cloudSavePromise = null;
+      cloudProjectData = {
+        produk: formData.produk,
+        harga: formData.harga,
+        periode: formData.periode || "",
+        audiens: formData.audiens || "",
+        brand: formData.brand || "",
+        kota: formData.kota || "",
+        kategori: formData.kategori || "",
+        platform: formData.platform,
+        nada: formData.nada || "",
+        template: formData.template || "",
+        ratio: formData.ratio || "feed",
+        cta: formData.cta || "",
+        kontak: formData.kontak || "",
+        brandKit: formData.brandKit,
+        scheduleId: jadwalkanOtomatis ? newId : "",
+        thumbnail: buatThumbnailPoster(240),
+        tanggalTayang: formData.tanggalTayang,
+        pic: formData.pic || "",
+        varianLayout: formData.variantLayout || "",
+        varianPalet: formData.variantPalette || "",
+        caption: `${chosen.teks}\n\n${chosen.hashtags}`,
+        sumberCaption: aiCaptionMeta.label || "Engine lokal",
+        sumberPoster: posterSourceLabel,
+        providerAi: aiCaptionMeta.providerLabel || "",
+        modelTeks: aiCaptionMeta.textModel || "",
+        providerGambar: aiPosterMeta ? aiPosterMeta.imageProviderLabel || aiPosterMeta.providerLabel : "",
+        modelGambar: aiPosterMeta ? aiPosterMeta.imageModel : "",
+        aiMood: aiBrief ? aiBrief.mood || "" : "",
+        aiRationale: aiBrief ? aiBrief.rationale || "" : ""
+      };
+      perbaruiTombolSimpanProyek("belum");
 
       if (aiVisual.mode === "full") {
         setPosterStatus(`AI Penuh selesai — periksa nama, harga, dan CTA pada gambar karena teks dibuat model gambar. ${infoJadwal}`);
