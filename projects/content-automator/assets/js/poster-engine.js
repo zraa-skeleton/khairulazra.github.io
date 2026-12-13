@@ -135,7 +135,6 @@
     { id: "foto-atas", name: "Foto Atas + Teks", photo: true },
     { id: "editorial", name: "Editorial Minimalis" },
     { id: "kutipan", name: "Tipografi Kutipan" },
-    { id: "stiker", name: "Stiker Promo" },
     { id: "kartu-bawah", name: "Kartu Bawah" },
     { id: "geometris", name: "Geometri Modern" },
     { id: "duotone", name: "Foto Duotone Berani", photo: true },
@@ -143,6 +142,8 @@
     { id: "brutalis", name: "Neo-Brutalism" },
     { id: "paket-harga", name: "Paket Harga" },
     { id: "ai-visual", name: "AI Visual + Teks Akurat", photo: true, aiOnly: true },
+    { id: "ai-visual-atas", name: "AI Visual + Teks Atas", photo: true, aiOnly: true },
+    { id: "ai-visual-kiri", name: "AI Visual + Teks Kiri", photo: true, aiOnly: true },
     { id: "ai-penuh", name: "AI Penuh (Eksperimental)", photo: true, aiOnly: true }
   ];
 
@@ -847,6 +848,50 @@
 
   /* ---------------- Layouts ---------------- */
 
+  // Tiga komposisi AI Visual: teks bawah (default), atas, dan kiri. Latar AI
+  // sama, tetapi posisi blok teks/scrim berbeda agar hasil tidak monoton.
+  function drawAiVisual(ctx, data, pal, posisi) {
+    const bg = data.aiBackgroundSource || data.photoSource;
+    if (!(bg && drawPhotoCover(ctx, bg, 0, 0, W, H))) {
+      gradientBg(ctx, pal, false);
+      decorCircles(ctx, pal);
+    }
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 620);
+    topScrim.addColorStop(0, posisi === "atas" ? "rgba(0,0,0,0.82)" : "rgba(0,0,0,0.62)");
+    topScrim.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 620);
+    const bottomScrim = ctx.createLinearGradient(0, 650, 0, H);
+    bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
+    bottomScrim.addColorStop(1, posisi === "bawah" ? "rgba(0,0,0,0.78)" : "rgba(0,0,0,0.55)");
+    ctx.fillStyle = bottomScrim;
+    ctx.fillRect(0, 650, W, H - 650);
+
+    const inkPal = Object.assign({}, pal, { text: "#ffffff", sub: "#e5e7eb", muted: "#cbd5e1" });
+    drawTopBadges(ctx, data, pal);
+
+    if (posisi === "atas") {
+      const after = titleAndAudience(ctx, data, inkPal, 90, 300, 900, 70, 38, 30);
+      drawPriceCard(ctx, data, pal, 90, Math.min(after + 34, 520), 900, 220, false);
+      drawCTA(ctx, pal, 90, 1060, 560, null, data);
+      drawFooter(ctx, data, inkPal, 90, 1228);
+      return;
+    }
+    if (posisi === "kiri") {
+      const after = titleAndAudience(ctx, data, inkPal, 90, 420, 560, 60, 34, 28);
+      const priceY = Math.min(Math.max(after + 30, 760), 900);
+      drawPriceCard(ctx, data, pal, 90, priceY, 560, 220, true);
+      drawCTA(ctx, pal, 90, 1120, 520, null, data);
+      drawFooter(ctx, data, inkPal, 90, 1250);
+      return;
+    }
+    const after = titleAndAudience(ctx, data, inkPal, 90, 285, 900, 74, 40, 32);
+    const priceY = Math.min(Math.max(after + 38, 780), 835);
+    drawPriceCard(ctx, data, pal, 90, priceY, 900, 235, false);
+    drawCTA(ctx, pal, 90, 1095, 560, null, data);
+    drawFooter(ctx, data, inkPal, 90, 1228);
+  }
+
   const LAYOUT_FNS = {
     hero(ctx, data, pal) {
       gradientBg(ctx, pal, false);
@@ -1125,44 +1170,6 @@
       ctx.textAlign = "left";
       drawCTA(ctx, pal, (W - 560) / 2, 1080, 560, null, data);
       drawFooter(ctx, data, pal, W / 2, 1235, "center");
-    },
-
-    stiker(ctx, data, pal) {
-      gradientBg(ctx, pal, false);
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      ctx.fillStyle = pal.accent;
-      for (let i = 0; i < 4; i++) {
-        ctx.beginPath();
-        ctx.arc(820 + i * 70, 250, 18, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-      drawTopBadges(ctx, data, pal);
-      const after = titleAndAudience(ctx, data, pal, 90, 285, 760, 62, 36, 30);
-      let boxY = after + 30;
-      if (boxY > 760) boxY = 760;
-      drawPriceCard(ctx, data, pal, 90, boxY, 560, 230, true);
-      // Stiker harga miring
-      ctx.save();
-      ctx.translate(810, 905);
-      ctx.rotate(-0.16);
-      drawStarburst(ctx, 0, 0, 192, 158, 14, accentGradient(ctx, -190, 0, 380, pal));
-      ctx.fillStyle = pal.onAccent;
-      ctx.textAlign = "center";
-      setFont(ctx, "bold", 24, BODY_FONT);
-      ctx.fillText("HARGA", 0, -38);
-      const harga = String(data.harga || "Hubungi Kami");
-      const hs = fitFont(ctx, harga, 270, 52, 26, "800", HEAD_FONT);
-      setFont(ctx, "800", hs, HEAD_FONT);
-      ctx.fillText(harga, 0, 22);
-      const ps = fitFont(ctx, String(data.periode || "Terbatas"), 260, 23, 15, "600", BODY_FONT);
-      setFont(ctx, "600", ps, BODY_FONT);
-      ctx.fillText(String(data.periode || "Terbatas"), 0, 66);
-      ctx.restore();
-      ctx.textAlign = "left";
-      drawCTA(ctx, pal, 90, 1065, 520, null, data);
-      drawFooter(ctx, data, pal, 90, 1235);
     },
 
     "kartu-bawah"(ctx, data, pal) {
@@ -1712,30 +1719,15 @@
     },
 
     "ai-visual"(ctx, data, pal) {
-      const bg = data.aiBackgroundSource || data.photoSource;
-      if (!(bg && drawPhotoCover(ctx, bg, 0, 0, W, H))) {
-        gradientBg(ctx, pal, false);
-        decorCircles(ctx, pal);
-      }
-      // Scrim atas-bawah menjaga teks tetap terbaca di atas visual AI apa pun.
-      const topScrim = ctx.createLinearGradient(0, 0, 0, 620);
-      topScrim.addColorStop(0, "rgba(0,0,0,0.62)");
-      topScrim.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = topScrim;
-      ctx.fillRect(0, 0, W, 620);
-      const bottomScrim = ctx.createLinearGradient(0, 650, 0, H);
-      bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
-      bottomScrim.addColorStop(1, "rgba(0,0,0,0.72)");
-      ctx.fillStyle = bottomScrim;
-      ctx.fillRect(0, 650, W, H - 650);
+      drawAiVisual(ctx, data, pal, "bawah");
+    },
 
-      const inkPal = Object.assign({}, pal, { text: "#ffffff", sub: "#e5e7eb", muted: "#cbd5e1" });
-      drawTopBadges(ctx, data, pal);
-      const after = titleAndAudience(ctx, data, inkPal, 90, 285, 900, 74, 40, 32);
-      const priceY = Math.min(Math.max(after + 38, 780), 835);
-      drawPriceCard(ctx, data, pal, 90, priceY, 900, 235, false);
-      drawCTA(ctx, pal, 90, 1095, 560, null, data);
-      drawFooter(ctx, data, inkPal, 90, 1228);
+    "ai-visual-atas"(ctx, data, pal) {
+      drawAiVisual(ctx, data, pal, "atas");
+    },
+
+    "ai-visual-kiri"(ctx, data, pal) {
+      drawAiVisual(ctx, data, pal, "kiri");
     },
 
     "ai-penuh"(ctx, data, pal) {

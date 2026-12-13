@@ -2841,6 +2841,18 @@ button:disabled {
   line-height: 1.35;
 }
 
+.file-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.file-picker-label svg {
+  width: 18px;
+  height: 18px;
+}
+
 .menu-section-label {
   font-size: 0.68rem;
   font-weight: 700;
@@ -3220,6 +3232,15 @@ button:disabled {
   }
   .studio-step.is-step-active {
     display: block;
+  }
+  /* Hasil hanya muncul di langkah 3 di HP; pratinjau mini menjadi umpan balik
+     di langkah 1-2, lalu disembunyikan saat hasil penuh sudah tampil. */
+  .page-studio[data-langkah="1"] .output-panel,
+  .page-studio[data-langkah="2"] .output-panel {
+    display: none;
+  }
+  .page-studio[data-langkah="3"] .mobile-preview-bar {
+    display: none;
   }
 
   .studio-step-nav {

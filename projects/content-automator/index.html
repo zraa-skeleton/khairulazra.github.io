@@ -72,6 +72,7 @@
       <p class="side-nav-label">Atur</p>
       <a class="side-nav-link" data-nav="brand" href="#brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/><path d="M12 21c4 0 9-3.5 9-9"/></svg><span class="side-nav-text"><strong>Identitas Usaha</strong><small>Nama, kontak &amp; warna</small></span></a>
       <a class="side-nav-link" data-nav="ai" href="#ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg><span class="side-nav-text"><strong>Tenaga AI</strong><small>Lokal · AI · AI sistem</small></span></a>
+      <a class="side-nav-link" data-nav="sinkron" href="#sinkron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4 4 0 0 1-.5-8 5 5 0 0 1 9.7-1.2A4 4 0 0 1 17 18H7z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg><span class="side-nav-text"><strong>Sinkronisasi</strong><small>Status &amp; opsi manual</small></span></a>
       <p class="side-nav-label">Bantuan</p>
       <a class="side-nav-link" data-nav="tentang" href="#tentang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg><span class="side-nav-text"><strong>Tentang &amp; Privasi</strong><small>Cara data dijaga</small></span></a>
       <a class="side-nav-link" id="feedbackBtn" href="mailto:khairulazra469@gmail.com?subject=Masukan%20Content%20Automator%20v2.25" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="side-nav-text"><strong>Beri Masukan</strong><small>Kirim saran via email</small></span></a>
@@ -98,7 +99,7 @@
     <button type="button" class="btn-config theme-toggle" id="themeToggle" onclick="gantiTema()" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap">&#9788;</button>
   </header>
     <main class="workspace app-content" id="kontenUtama">
-    <section class="app-page page-studio is-active" data-page-section="studio" id="page-studio" aria-labelledby="pageTitle">
+    <section class="app-page page-studio is-active" data-page-section="studio" id="page-studio" data-langkah="1" aria-labelledby="pageTitle">
 <div class="onboarding-bar" id="onboardingBar">
       <p>
         <strong>Baru di sini?</strong>
@@ -127,7 +128,6 @@
         <div class="left-column">
 <section class="panel input-panel">
       <div class="panel-head">
-        <span class="step-badge">1</span>
         <h2>Info Konten</h2>
       </div>
 
@@ -364,7 +364,6 @@
         </div>
 <section class="panel output-panel">
       <div class="panel-head">
-        <span class="step-badge">2</span>
         <h2>Hasil Produksi Visual &amp; Copywriting</h2>
       </div>
 
@@ -465,10 +464,11 @@
               <div class="photo-row">
                 <input type="file" id="inpLogoWarna" class="visually-hidden" accept="image/*" onchange="ambilWarnaDariGambar(this)" />
                 <label for="inpLogoWarna" class="btn-mini file-picker-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13.5" r="3.5" /></svg>
                   <span>Pilih Logo / Foto</span>
                 </label>
-                <span class="foto-status" id="extractColorStatus">Warna dominan akan muncul sebagai swatch untuk dipilih.</span>
               </div>
+              <span class="foto-status" id="extractColorStatus">Warna dominan akan muncul sebagai swatch untuk dipilih.</span>
               <div class="extracted-swatches" id="extractedColors" aria-live="polite"></div>
             </div>
             <div class="form-group">
@@ -710,7 +710,33 @@
 
         <section class="panel akun-panel">
           <div class="panel-head">
-              <h2>Simpan di Akun</h2>
+            <h2>Kelola Akun</h2>
+          </div>
+          <p class="side-panel-desc">Tindakan di bawah memengaruhi data cloud atau akun Anda sendiri.</p>
+          <details class="settings-details akun-danger-zone">
+            <summary>Hapus data atau akun <span class="settings-summary-note">hati-hati</span></summary>
+            <div class="settings-body">
+              <p class="ai-note">Hapus data cloud tetap menyisakan akun. Hapus akun permanen menghapus akun Supabase beserta seluruh datanya dan tidak dapat dibatalkan.</p>
+              <div class="akun-actions">
+                <button type="button" class="btn-mini btn-reset" id="btnHapusSemuaDataCloud" onclick="hapusSemuaDataCloud()">Hapus Semua Data Cloud</button>
+                <button type="button" class="btn-mini btn-reset" id="btnHapusAkunCloud" onclick="hapusAkunCloud()">Hapus Akun Permanen</button>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </section>
+
+    <section class="app-page page-sinkron" data-page-section="sinkron" id="page-sinkron" hidden>
+      <div class="page-head">
+        <p class="page-kicker">Sinkronisasi</p>
+        <h2 class="page-title" id="judulHalamanSinkron" tabindex="-1">Data akun &amp; perangkat</h2>
+        <p class="page-desc">Status sinkron, opsi manual, dan ekspor data. Akun serta kata sandi dikelola di halaman Akun.</p>
+      </div>
+      <div class="akun-layout">
+        <section class="panel akun-panel">
+          <div class="panel-head">
+              <h2>Sinkronisasi Akun</h2>
           </div>
           <p class="side-panel-desc">Data disimpan ke akun Anda, bukan ke perangkat ini saja. Kunci provider AI tetap di server dan tidak pernah masuk database akun.</p>
           <p class="sync-status" id="akunSyncStatus" aria-live="polite">Masuk untuk menyinkronkan data akun.</p>
@@ -731,24 +757,7 @@
                 <button type="button" class="btn-mini" id="btnMuatJadwalCloud" onclick="muatJadwalCloud()">Muat Ulang Jadwal dari Akun (ganti lokal)</button>
                 <button type="button" class="btn-mini" id="btnEksporDataCloud" onclick="eksporDataAkunCloud()">Unduh Data Akun (JSON)</button>
               </div>
-              <p class="ai-note">Saat masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis. Jadwal digabung per ID berdasarkan waktu perubahan terbaru; tidak ada jadwal yang dihapus otomatis dari akun. “Muat Ulang” meminta konfirmasi karena daftar lokal akan diganti.</p>
-            </div>
-          </details>
-        </section>
-
-        <section class="panel akun-panel">
-          <div class="panel-head">
-            <h2>Kelola Akun</h2>
-          </div>
-          <p class="side-panel-desc">Tindakan di bawah memengaruhi data cloud atau akun Anda sendiri.</p>
-          <details class="settings-details akun-danger-zone">
-            <summary>Hapus data atau akun <span class="settings-summary-note">hati-hati</span></summary>
-            <div class="settings-body">
-              <p class="ai-note">Hapus data cloud tetap menyisakan akun. Hapus akun permanen menghapus akun Supabase beserta seluruh datanya dan tidak dapat dibatalkan.</p>
-              <div class="akun-actions">
-                <button type="button" class="btn-mini btn-reset" id="btnHapusSemuaDataCloud" onclick="hapusSemuaDataCloud()">Hapus Semua Data Cloud</button>
-                <button type="button" class="btn-mini btn-reset" id="btnHapusAkunCloud" onclick="hapusAkunCloud()">Hapus Akun Permanen</button>
-              </div>
+              <p class="ai-note">Saat masuk, jadwal, riwayat proyek, dan Brand Kit disinkronkan otomatis. Jadwal digabung per ID berdasarkan waktu perubahan terbaru; penghapusan diteruskan ke akun; “Muat Ulang” meminta konfirmasi karena daftar lokal akan diganti.</p>
             </div>
           </details>
         </section>
@@ -756,11 +765,11 @@
     </section>
 
     <section class="app-page page-lainnya" data-page-section="lainnya" id="page-lainnya" hidden>
-      <a data-nav="akun" href="#akun" class="akun-mini-card" aria-label="Kelola akun dan sinkronisasi">
+      <a data-nav="akun" href="#akun" class="akun-mini-card" aria-label="Kelola akun">
         <span class="akun-avatar" id="lainnyaAvatar" aria-hidden="true">?</span>
         <span class="akun-mini-text">
           <strong id="lainnyaAkunEmail">Belum masuk</strong>
-          <small id="lainnyaSyncStatus">Masuk untuk menyinkronkan data akun.</small>
+          <small id="lainnyaAkunSub">Masuk atau kelola akun Anda</small>
         </span>
         <span class="menu-row-arrow" aria-hidden="true">&rsaquo;</span>
       </a>
@@ -794,9 +803,9 @@
 
       <p class="menu-section-label">Akun</p>
       <div class="menu-group">
-        <a data-nav="akun" href="#akun" class="menu-row">
+        <a data-nav="sinkron" href="#sinkron" class="menu-row">
           <span class="menu-row-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8 5 5 0 0 1 9.7-1.2A4 4 0 0 1 17 18H7z"/></svg></span>
-          <span class="menu-row-text"><strong>Akun &amp; Sinkronisasi</strong><small>Masuk, simpan data, status sinkron</small></span>
+          <span class="menu-row-text"><strong>Sinkronisasi</strong><small>Status, opsi manual, ekspor data</small></span>
           <span class="menu-row-arrow" aria-hidden="true">&rsaquo;</span>
         </a>
         <button type="button" class="menu-row menu-row-danger" id="btnKeluarAkunLainnya" onclick="keluarAkun()" style="display:none">

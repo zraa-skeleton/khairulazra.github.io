@@ -829,7 +829,7 @@
 
     const produkEl = document.getElementById("inpProduk");
     if (produkEl) {
-      produkEl.placeholder = paket ? "Contoh: Penawaran Paket Bulan Ini" : "Contoh: Indibiz Paket 1 Gbps";
+      produkEl.placeholder = paket ? "Contoh: Penawaran Paket Bulan Ini" : "Contoh: Kopi Susu Gula Aren";
     }
     const audiensEl = document.getElementById("inpAudiens");
     if (audiensEl) {
@@ -860,7 +860,7 @@
     if (hargaEl) {
       hargaEl.required = !paket;
       hargaEl.disabled = paket;
-      if (!paket) hargaEl.placeholder = "Contoh: Rp299.000/bln";
+      if (!paket) hargaEl.placeholder = "Contoh: Rp18.000";
     }
 
     // Palet & foto hanya dikunci oleh tema Indibiz; di mode paket generik
@@ -1752,27 +1752,39 @@
     const dataRender = merge.gabungDataLatar
       ? merge.gabungDataLatar(data, aiBackgroundSource)
       : data;
-    const layoutId = aiPosterMeta && aiPosterMeta.posterMode === "full" ? "ai-penuh" : "ai-visual";
     const paletteId = (window.PosterEngine.defaultSpec(dataRender) || {}).paletteId;
-    const spec = { layoutId, paletteId, ratio: (dataRender && dataRender.ratio) || "feed" };
-    const cnv = document.createElement("canvas");
-    const dataUrl = window.PosterEngine.renderVariant(dataRender, spec, cnv);
-    const palette = window.PosterEngine.getPalette ? window.PosterEngine.getPalette(paletteId, data) : null;
-    const variant = {
-      id: `VAR-AI-${Date.now()}`,
-      spec,
-      layoutId,
-      paletteId,
-      layoutName: layoutId === "ai-penuh" ? "AI Penuh (Eksperimental)" : "AI Visual + Teks Akurat",
-      paletteName: palette ? palette.name : "Palet Brand",
-      dataUrl
-    };
-    currentVariants = [variant, ...currentVariants.filter((v) => v.layoutId !== "ai-visual" && v.layoutId !== "ai-penuh")].slice(0, 6);
-    selectedVariantId = variant.id;
+    const palette = window.PosterEngine.getPalette ? window.PosterEngine.getPalette(paletteId, dataRender) : null;
+    const definisi =
+      aiPosterMeta && aiPosterMeta.posterMode === "full"
+        ? [{ layoutId: "ai-penuh", layoutName: "AI Penuh (Eksperimental)" }]
+        : [
+            { layoutId: "ai-visual", layoutName: "AI Visual + Teks Akurat" },
+            { layoutId: "ai-visual-atas", layoutName: "AI Visual + Teks Atas" },
+            { layoutId: "ai-visual-kiri", layoutName: "AI Visual + Teks Kiri" }
+          ];
+    const baru = definisi.map((d, i) => {
+      const spec = { layoutId: d.layoutId, paletteId, ratio: (dataRender && dataRender.ratio) || "feed" };
+      const cnv = document.createElement("canvas");
+      const dataUrl = window.PosterEngine.renderVariant(dataRender, spec, cnv);
+      return {
+        id: `VAR-AI-${Date.now()}-${i}`,
+        spec,
+        layoutId: d.layoutId,
+        paletteId,
+        layoutName: d.layoutName,
+        paletteName: palette ? palette.name : "Palet Brand",
+        dataUrl
+      };
+    });
+    currentVariants = [
+      ...baru,
+      ...currentVariants.filter((v) => String(v.layoutId || "").indexOf("ai-") !== 0)
+    ].slice(0, 6);
+    selectedVariantId = baru[0].id;
     renderGallery(currentVariants);
-    renderMainPoster(data, spec);
+    renderMainPoster(dataRender, baru[0].spec);
     perbaruiGaleriSelection();
-    return variant;
+    return baru[0];
   }
 
   function getSelectedVariant() {
@@ -2909,7 +2921,7 @@
   };
 
   // --- Navigasi halaman aplikasi (sidebar + hash routing) -----------------
-  const HALAMAN_APLIKASI = ["studio", "proyek", "jadwal", "brand", "ai", "akun", "lainnya", "tentang"];
+  const HALAMAN_APLIKASI = ["studio", "proyek", "jadwal", "brand", "ai", "akun", "sinkron", "lainnya", "tentang"];
   const JUDUL_HALAMAN = {
     studio: "Buat Konten",
     proyek: "Proyek",
@@ -2917,6 +2929,7 @@
     brand: "Identitas Usaha",
     ai: "Tenaga AI",
     akun: "Akun",
+    sinkron: "Sinkronisasi",
     lainnya: "Lainnya",
     tentang: "Tentang & Privasi"
   };
@@ -2926,7 +2939,8 @@
     jadwal: "Kalender dan antrean konten",
     brand: "Nama, kontak, warna, dan gaya bahasa",
     ai: "Lokal, AI di perangkat, atau AI sistem",
-    akun: "Opsional — simpan dan sinkronkan data",
+    akun: "Masuk, keluar, dan kelola akun",
+    sinkron: "Data akun & perangkat",
     lainnya: "Pengaturan & bantuan",
     tentang: "Kejujuran trial, privasi, dan roadmap"
   };
@@ -2944,6 +2958,8 @@
     more: "lainnya",
     menu: "lainnya",
     settings: "lainnya",
+    sync: "sinkron",
+    sinkronisasi: "sinkron",
     about: "tentang",
     tentangtrial: "tentang"
   };
@@ -3023,13 +3039,17 @@
     brand: "lainnya",
     ai: "lainnya",
     akun: "lainnya",
+    sinkron: "lainnya",
     tentang: "lainnya"
   };
 
   function perbaruiTombolKembali(aktif) {
     const btn = document.getElementById("btnKembaliHalaman");
     if (!btn) return;
-    btn.hidden = !INDUK_HALAMAN[aktif];
+    // Halaman yang sudah punya aksi "+ Buat" tidak perlu tombol Kembali:
+    // keduanya menuju Studio dan hanya membingungkan.
+    const punyaAksiBuat = aktif === "proyek" || aktif === "jadwal";
+    btn.hidden = punyaAksiBuat || !INDUK_HALAMAN[aktif];
   }
 
   window.kembaliHalaman = function () {
@@ -3271,6 +3291,8 @@
   // layar <860px lewat CSS.
   function gantiLangkahStudio(step) {
     const n = Math.min(3, Math.max(1, Number(step) || 1));
+    const halamanStudio = document.getElementById("page-studio");
+    if (halamanStudio) halamanStudio.setAttribute("data-langkah", String(n));
     document.querySelectorAll(".studio-step").forEach((node) => {
       node.classList.toggle("is-step-active", Number(node.getAttribute("data-step")) === n);
     });

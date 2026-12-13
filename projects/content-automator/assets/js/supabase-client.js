@@ -416,7 +416,7 @@
   }
 
   function perbaruiStatusSinkron(pesan, jenis) {
-    const target = [el("akunSyncStatus"), el("lainnyaSyncStatus")].filter(Boolean);
+    const target = [el("akunSyncStatus")].filter(Boolean);
     if (!target.length) return;
     target.forEach((n) => n.classList.remove("is-busy", "is-error", "is-ok"));
     let teks = "";
@@ -874,6 +874,8 @@
     if (keluarBtn2) keluarBtn2.style.display = usr ? "" : "none";
     const emailLain = el("lainnyaAkunEmail");
     if (emailLain) emailLain.textContent = usr ? usr.email || usr.id : "Belum masuk";
+    const subLain = el("lainnyaAkunSub");
+    if (subLain) subLain.textContent = usr ? "Ketuk untuk kelola akun" : "Masuk untuk menyimpan data";
     const avatarLain = el("lainnyaAvatar");
     if (avatarLain) avatarLain.textContent = usr ? String(usr.email || "A").slice(0, 2).toUpperCase() : "?";
     if (!usr) {
