@@ -3138,10 +3138,10 @@
   function perbaruiTombolKembali(aktif) {
     const btn = document.getElementById("btnKembaliHalaman");
     if (!btn) return;
-    // Halaman yang sudah punya aksi "+ Buat" tidak perlu tombol Kembali:
-    // keduanya menuju Studio dan hanya membingungkan.
-    const punyaAksiBuat = aktif === "proyek" || aktif === "jadwal";
-    btn.hidden = punyaAksiBuat || !INDUK_HALAMAN[aktif];
+    // Halaman yang sudah punya tab utama atau aksi "+ Buat" tidak perlu
+    // tombol Kembali: keduanya hanya menambah kebingungan.
+    const tabUtama = aktif === "proyek" || aktif === "jadwal" || aktif === "brand";
+    btn.hidden = tabUtama || !INDUK_HALAMAN[aktif];
   }
 
   window.kembaliHalaman = function () {
