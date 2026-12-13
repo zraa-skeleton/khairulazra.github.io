@@ -522,15 +522,22 @@
 
     const harga = String(data.harga || "Hubungi Kami");
     const hs = fitFont(ctx, harga, w - 100, compact ? 56 : 76, 30, "800", HEAD_FONT);
+    // Baseline harga mengikuti tinggi kartu agar kartu pendek tidak
+    // menumpuk harga dan periode.
+    const priceY = y + (compact ? 116 : Math.min(158, Math.round(h * 0.62)));
     setFont(ctx, "800", hs, HEAD_FONT);
     ctx.fillStyle = accentGradient(ctx, x + 50, y, w - 100, pal);
-    ctx.fillText(harga, x + 50, y + (compact ? 116 : 158));
+    ctx.fillText(harga, x + 50, priceY);
 
     const periode = `Berlaku: ${data.periode || "Periode Terbatas"}`;
     const ps = fitFont(ctx, periode, w - 100, compact ? 24 : 28, 17, "600", BODY_FONT);
     setFont(ctx, "600", ps, BODY_FONT);
     ctx.fillStyle = pal.muted;
-    ctx.fillText(periode, x + 50, y + (compact ? h - 24 : h - 48));
+    const periodeY = Math.min(
+      y + h - (compact ? 10 : 18),
+      Math.max(y + h - (compact ? 24 : 48), priceY + Math.round(hs * 0.35) + 30)
+    );
+    ctx.fillText(periode, x + 50, periodeY);
   }
 
   // Kartu harga khusus Story: hierarki lebih rapi (mata uang kecil, angka
