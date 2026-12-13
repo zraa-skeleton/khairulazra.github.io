@@ -201,6 +201,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 | `0dc0323` | UX mobile-first P0–P2: Studio 3 langkah + pratinjau lengket, autosave seluruh draf, tab bar HP, tipografi/touch, Generate dipisah dari jadwal, bahasa disederhanakan, Akun/Identitas Usaha dirapikan, contoh usaha & empty state, PWA (manifest + service worker) | 13 Des 2026 |
 | `c2411be` | Navigasi baru Nav P0–P2: tab bar Buat/Proyek/Jadwal/Lainnya, halaman Lainnya & Proyek, sidebar berkelompok + kartu akun, back stack + aksi halaman, chip sinkron/offline, Bantuan, command palette, sheet AI, pencarian, dirty dot | 13 Des 2026 |
 | `b2c8920` | Perbaikan pasca-uji: latar AI langsung tampil, daftar/muat/hapus Brand Kit tersimpan (simpan memperbarui yang terbaru), auto-sync jadwal saat berubah/tab aktif/online | 13 Des 2026 |
+| `9d46ae1` | Redesain halaman Lainnya (kartu akun, grup menu berikon, aksi destruktif), tema tiga arah, status sinkron pindah ke akun, tab bar pill, tombol pasang PWA | 13 Des 2026 |
 
 ## Catatan keputusan penting
 
