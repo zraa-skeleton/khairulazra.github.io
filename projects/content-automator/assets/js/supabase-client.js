@@ -360,63 +360,42 @@
   }
 
   function perbaruiStatusSinkron(pesan, jenis) {
-    const node = el("akunSyncStatus");
-    const chip = el("topbarStatus");
-    if (!node) return;
-    node.classList.remove("is-busy", "is-error", "is-ok");
-    if (chip) {
-      chip.classList.remove("is-busy", "is-error", "is-ok");
-      chip.hidden = !isSignedIn();
-    }
+    const target = [el("akunSyncStatus"), el("lainnyaSyncStatus")].filter(Boolean);
+    if (!target.length) return;
+    target.forEach((n) => n.classList.remove("is-busy", "is-error", "is-ok"));
+    let teks = "";
+    let kelas = "";
     if (!isSignedIn()) {
-      node.textContent = "Masuk untuk menyinkronkan data akun.";
-      return;
-    }
-    if (chip && typeof navigator !== "undefined" && navigator.onLine === false) {
-      chip.hidden = false;
-      chip.textContent = "Offline";
-      chip.title = "Offline: perubahan tetap tersimpan di perangkat ini.";
-      chip.classList.add("is-error");
-    } else if (chip && pesan && jenis === "busy") {
-      chip.hidden = false;
-      chip.textContent = "Menyinkronkan…";
-      chip.classList.add("is-busy");
-    } else if (chip && pesan && jenis === "error") {
-      chip.hidden = false;
-      chip.textContent = "Sinkron gagal";
-      chip.classList.add("is-error");
-    } else if (chip && statusSinkron.waktu) {
-      const d = new Date(statusSinkron.waktu);
-      const jam = isNaN(d.getTime())
-        ? ""
-        : d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      chip.hidden = false;
-      chip.textContent = jam ? "● " + jam : "● Akun";
-      chip.title = jam ? "Tersinkron dengan akun pukul " + jam : "Tersinkron dengan akun";
-      chip.classList.add("is-ok");
-    }
-    if (pesan) {
-      node.textContent = pesan;
-      if (jenis) node.classList.add("is-" + jenis);
-      return;
-    }
-    let jam = "";
-    if (statusSinkron.waktu) {
-      const d = new Date(statusSinkron.waktu);
-      if (!isNaN(d.getTime())) {
-        jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      teks = "Masuk untuk menyinkronkan data akun.";
+    } else if (!pesan && typeof navigator !== "undefined" && navigator.onLine === false) {
+      teks = "Offline — perubahan tetap tersimpan di perangkat ini.";
+      kelas = "is-error";
+    } else if (pesan) {
+      teks = pesan;
+      kelas = jenis ? "is-" + jenis : "";
+    } else {
+      let jam = "";
+      if (statusSinkron.waktu) {
+        const d = new Date(statusSinkron.waktu);
+        if (!isNaN(d.getTime())) {
+          jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        }
       }
+      teks =
+        "Akun: " +
+        statusSinkron.jadwal +
+        " jadwal · " +
+        statusSinkron.proyek +
+        " proyek · " +
+        statusSinkron.brand +
+        " Brand Kit" +
+        (jam ? " · tersinkron " + jam : "");
+      kelas = "is-ok";
     }
-    node.textContent =
-      "Akun: " +
-      statusSinkron.jadwal +
-      " jadwal · " +
-      statusSinkron.proyek +
-      " proyek · " +
-      statusSinkron.brand +
-      " Brand Kit" +
-      (jam ? " · tersinkron " + jam : "");
-    node.classList.add("is-ok");
+    target.forEach((n) => {
+      n.textContent = teks;
+      if (kelas) n.classList.add(kelas);
+    });
   }
 
   function tampilkanKonflikBrand(lokal, akun) {
@@ -815,6 +794,10 @@
     if (keluarBtn) keluarBtn.style.display = usr ? "" : "none";
     const keluarBtn2 = el("btnKeluarAkunLainnya");
     if (keluarBtn2) keluarBtn2.style.display = usr ? "" : "none";
+    const emailLain = el("lainnyaAkunEmail");
+    if (emailLain) emailLain.textContent = usr ? usr.email || usr.id : "Belum masuk";
+    const avatarLain = el("lainnyaAvatar");
+    if (avatarLain) avatarLain.textContent = usr ? String(usr.email || "A").slice(0, 2).toUpperCase() : "?";
     if (!usr) {
       sembunyikanKonflikBrand();
       perbaruiStatusSinkron();

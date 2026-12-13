@@ -2746,6 +2746,47 @@
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   }
 
+  function preferensiTema() {
+    try {
+      const t = localStorage.getItem(cfg.STORAGE_THEME_KEY || "ca_theme_v1");
+      if (t === "dark" || t === "light") return t;
+    } catch (_) {}
+    return "system";
+  }
+
+  function terapkanTema(pilihan, diam) {
+    let berikut;
+    if (pilihan === "system") {
+      try {
+        localStorage.removeItem(cfg.STORAGE_THEME_KEY || "ca_theme_v1");
+      } catch (_) {}
+      berikut =
+        window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+    } else {
+      berikut = pilihan === "light" ? "light" : "dark";
+      try {
+        localStorage.setItem(cfg.STORAGE_THEME_KEY || "ca_theme_v1", berikut);
+      } catch (_) {}
+    }
+    document.documentElement.setAttribute("data-theme", berikut);
+    document.documentElement.style.colorScheme = berikut;
+    perbaruiTombolTema();
+    if (!diam) {
+      showToast(
+        pilihan === "system"
+          ? "Tema mengikuti pengaturan HP."
+          : berikut === "light"
+            ? "Tema terang aktif."
+            : "Tema gelap aktif."
+      );
+    }
+  }
+  window.setTema = function (pilihan) {
+    terapkanTema(pilihan, false);
+  };
+
   function perbaruiTombolTema() {
     const btn = document.getElementById("themeToggle");
     const meta = document.getElementById("metaThemeColor");
@@ -2754,21 +2795,28 @@
       btn.textContent = aktif === "dark" ? "☀" : "☾";
       btn.title = aktif === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap";
     }
-    const lbl = document.getElementById("labelTemaLainnya");
-    if (lbl) lbl.textContent = aktif === "dark" ? "Saat ini gelap — ketuk untuk terang" : "Saat ini terang — ketuk untuk gelap";
+    const pref = preferensiTema();
+    document.querySelectorAll("[data-tema]").forEach((b) => {
+      const dipilih = b.getAttribute("data-tema") === pref;
+      b.classList.toggle("is-selected", dipilih);
+      b.setAttribute("aria-checked", dipilih ? "true" : "false");
+    });
     if (meta) meta.setAttribute("content", aktif === "light" ? "#f7f7f8" : "#050505");
   }
 
   window.gantiTema = function () {
-    const berikut = temaAktif() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", berikut);
-    document.documentElement.style.colorScheme = berikut;
-    try {
-      localStorage.setItem(cfg.STORAGE_THEME_KEY || "ca_theme_v1", berikut);
-    } catch (_) {}
-    perbaruiTombolTema();
-    showToast(berikut === "light" ? "Tema terang aktif." : "Tema gelap aktif.");
+    terapkanTema(temaAktif() === "dark" ? "light" : "dark", false);
   };
+
+  // "Ikuti HP": ikut berubah bila pengaturan tema perangkat berubah.
+  if (window.matchMedia) {
+    const mqTema = window.matchMedia("(prefers-color-scheme: light)");
+    if (mqTema.addEventListener) {
+      mqTema.addEventListener("change", () => {
+        if (preferensiTema() === "system") terapkanTema("system", true);
+      });
+    }
+  }
 
   // --- Foto produk (lokal, tidak pernah diunggah) --------------------------
   window.tanganiFotoProduk = function (inputEl) {
@@ -3333,6 +3381,27 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+  // Tombol "Pasang aplikasi" hanya muncul bila browser menawarkan pemasangan.
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const btn = document.getElementById("btnPasangPwa");
+    const berdiri = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    if (btn && !berdiri) btn.hidden = false;
+  });
+  window.pasangPwa = async function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredInstallPrompt = null;
+    const btn = document.getElementById("btnPasangPwa");
+    if (btn) btn.hidden = true;
+  };
+  const versiLainnya = document.getElementById("versiLainnya");
+  if (versiLainnya && cfg.APP_VERSION) versiLainnya.textContent = "Content Automator · " + cfg.APP_VERSION;
 
   const initialData = bacaInputForm();
   renderVarianPoster(initialData);

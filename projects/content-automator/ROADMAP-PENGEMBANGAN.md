@@ -175,6 +175,18 @@ Link lokal: http://127.0.0.1:8765/index.html
 
 ---
 
+## Fase L — Redesain halaman Lainnya & header (13 Des 2026)
+
+- [x] ~~Halaman Lainnya: kartu akun di atas, grup Pengaturan/Tampilan/Akun/Bantuan, ikon, chevron, aksi destruktif merah~~
+- [x] ~~Tema tiga arah (Terang/Gelap/Ikuti HP); tombol cepat tetap di header~~
+- [x] ~~Status sinkron dipindah dari header ke kartu akun/Akun; footer duplikat disembunyikan di HP~~
+- [x] ~~Tab bar: indikator aktif berupa pill ikon (pola Material 3)~~
+- [x] ~~Tombol “Pasang aplikasi” (PWA) muncul saat browser menawarkan pemasangan~~
+- [x] ~~Smoke test Chrome headless lulus tanpa error console~~
+- [ ] Uji ulang di HP Android pengguna
+
+---
+
 ## Log commit lokal (branch `fitur/paket-harga-universal`, belum di-push)
 
 | Commit | Isi | Tanggal |

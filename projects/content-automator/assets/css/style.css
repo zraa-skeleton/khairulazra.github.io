@@ -2782,41 +2782,144 @@ button:disabled {
   }
 }
 
-.lainnya-panel {
+/* Halaman Lainnya: kartu akun + grup menu ala aplikasi seluler besar. */
+.akun-mini-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text-main);
+  text-decoration: none;
+}
+.akun-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--accent-rgb) / 0.14);
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.85rem;
+  flex: 0 0 auto;
+}
+.akun-mini-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.8rem;
-  max-width: 640px;
+  gap: 0.1rem;
+}
+.akun-mini-text strong {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.akun-mini-text small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.menu-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 1rem 0.25rem 0.4rem;
+}
+.menu-group {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.menu-row {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--text-main);
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.menu-row + .menu-row {
+  border-top: 1px solid var(--border);
+}
+.menu-row:active {
+  background: var(--bg-card);
+}
+.menu-row-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  color: var(--text-soft);
+}
+.menu-row-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.menu-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+.menu-row-text strong {
+  font-size: 0.87rem;
+}
+.menu-row-text small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.menu-row-arrow {
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  flex: 0 0 auto;
+}
+.menu-row-danger,
+.menu-row-danger .menu-row-icon {
+  color: var(--danger);
+}
+.menu-row-danger .menu-row-icon {
+  background: rgb(239 68 68 / 0.1);
+}
+.tema-segmented {
+  margin: 0 0.8rem 0.8rem;
+}
+.lainnya-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 1.2rem 0.25rem 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
 }
 
 .brand-akun-panel {
   margin-top: 1rem;
-}
-
-.lainnya-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  text-align: left;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-main);
-  color: var(--text-main);
-  text-decoration: none;
-  font: inherit;
-  cursor: pointer;
-}
-.lainnya-item strong {
-  font-size: 0.9rem;
-}
-.lainnya-item span {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-.lainnya-item:hover {
-  border-color: var(--accent);
 }
 
 .mode-status-actions {
@@ -2988,9 +3091,21 @@ button:disabled {
     height: 22px;
   }
   .mobile-tab.is-active {
-    color: var(--accent-2, var(--accent));
-    background: rgb(var(--accent-rgb) / 0.12);
+    color: var(--text-main);
+    background: transparent;
     font-weight: 700;
+  }
+  .mobile-tab.is-active svg {
+    width: 46px;
+    height: 28px;
+    padding: 3px 12px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgb(var(--accent-rgb) / 0.14);
+  }
+
+  .feedback-footer {
+    display: none;
   }
 
   .workspace.app-content {
