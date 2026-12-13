@@ -3195,11 +3195,11 @@
     const icon = document.getElementById("sidebarToggleIcon");
     if (icon) icon.textContent = ciut ? "›" : "‹";
     const lblToggle = document.querySelector(".sidebar-toggle-label");
-    if (lblToggle) lblToggle.textContent = ciut ? "Luaskan navigasi" : "Ciutkan navigasi";
+    if (lblToggle) lblToggle.textContent = ciut ? "Tampilkan detail" : "Sembunyikan detail";
     if (btn) {
       btn.setAttribute("aria-expanded", String(!ciut));
-      btn.title = ciut ? "Luaskan navigasi (tampilkan label)" : "Ciutkan navigasi (tampilan ikon saja)";
-      btn.setAttribute("aria-label", ciut ? "Luaskan navigasi (tampilkan label)" : "Ciutkan navigasi (tampilan ikon saja)");
+      btn.title = ciut ? "Tampilkan detail navigasi" : "Sembunyikan detail navigasi";
+      btn.setAttribute("aria-label", ciut ? "Tampilkan detail navigasi" : "Sembunyikan detail navigasi");
     }
     document.querySelectorAll("[data-nav]").forEach((link) => {
       const label = JUDUL_HALAMAN[link.getAttribute("data-nav")];
@@ -3217,7 +3217,7 @@
       localStorage.setItem(cfg.STORAGE_SIDEBAR_KEY || "ca_sidebar_collapsed_v1", berikut === "collapsed" ? "1" : "0");
     } catch (_) {}
     perbaruiTombolSidebar();
-    showToast(berikut === "collapsed" ? "Navigasi diciutkan — ikon saja." : "Label navigasi ditampilkan lagi.");
+    showToast(berikut === "collapsed" ? "Detail navigasi disembunyikan." : "Detail navigasi ditampilkan lagi.");
   };
 
   window.bukaSidebarMobile = function () {
