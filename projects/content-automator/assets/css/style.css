@@ -1890,6 +1890,27 @@ button:disabled {
   margin-top: 0.5rem;
 }
 
+.palet-cepat {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.palet-cepat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+.palet-cepat-btn i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .akun-brand-conflict {
   margin: 0 0 0.8rem;
   padding: 0.6rem 0.7rem;

@@ -2782,6 +2782,31 @@
   };
   window.cekJadwalHariIni = window.simulasiCekPengingatPagi;
 
+  // Palet cepat kini tinggal di Identitas Usaha; Studio tidak punya kontrol
+  // warna terpisah lagi.
+  window.pakaiPaletCepat = function (btn) {
+    if (!btn) return;
+    const utama = document.getElementById("inpWarnaUtama");
+    const aksen = document.getElementById("inpWarnaAksen");
+    const brand = document.getElementById("inpPakaiWarnaBrand");
+    if (utama) {
+      utama.value = btn.getAttribute("data-palet-utama") || utama.value;
+      utama.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (aksen) {
+      aksen.value = btn.getAttribute("data-palet-aksen") || aksen.value;
+      aksen.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (brand && !brand.checked) {
+      brand.checked = true;
+      brand.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (window.renderVarianDariForm) {
+      window.renderVarianDariForm();
+    }
+    if (window.perbaruiPratinjauBrand) window.perbaruiPratinjauBrand();
+    showToast("Palet diterapkan. Warna brand kini dipakai di poster.");
+  };
+
   window.tutupOnboarding = function () {
     const bar = document.getElementById("onboardingBar");
     if (bar) bar.style.display = "none";

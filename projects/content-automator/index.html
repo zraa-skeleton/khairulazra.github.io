@@ -260,13 +260,14 @@
         <div class="form-row">
           <div class="form-group">
             <label for="inpBrand">Nama Brand (opsional)</label>
-            <input type="text" id="inpBrand" value="" placeholder="Contoh: Kopi Senja" />
+            <input type="text" id="inpBrand" value="" placeholder="Ikuti Identitas Usaha" />
           </div>
           <div class="form-group">
             <label for="inpKota">Kota (opsional)</label>
-            <input type="text" id="inpKota" value="" placeholder="Contoh: Pekanbaru" />
+            <input type="text" id="inpKota" value="" placeholder="Ikuti Identitas Usaha" />
           </div>
         </div>
+        <span class="ai-note">Nama brand &amp; kota di sini juga dipakai saat menyimpan Identitas Usaha.</span>
 
         <div class="form-row">
           <div class="form-group">
@@ -287,16 +288,6 @@
             </select>
             <span class="ai-note">Mengubah nada caption.</span>
           </div>
-        </div>
-
-        <div class="form-group" id="grupPalet">
-          <label for="inpTemplate">Warna Poster</label>
-          <select id="inpTemplate" onchange="renderVarianDariForm()">
-            <option value="telkom-red">Crimson Promo</option>
-            <option value="cyber-blue">Slate-Blue Tech</option>
-            <option value="emerald-clean">Emerald Corporate</option>
-          </select>
-          <span class="ai-note" id="catatanPalet">Mengubah palet warna poster.</span>
         </div>
 
         <div class="form-group">
@@ -464,6 +455,15 @@
               <input type="checkbox" id="inpPakaiWarnaBrand" />
               <span>Gunakan dua warna ini sebagai palet brand khusus</span>
             </label>
+            <div class="form-group">
+              <span class="form-label-text">Mulai dari palet</span>
+              <div class="palet-cepat">
+                <button type="button" class="palet-cepat-btn" data-palet-utama="#7f1d1d" data-palet-aksen="#f87171" onclick="pakaiPaletCepat(this)"><i style="background:#7f1d1d"></i><i style="background:#f87171"></i>Crimson</button>
+                <button type="button" class="palet-cepat-btn" data-palet-utama="#082f49" data-palet-aksen="#38bdf8" onclick="pakaiPaletCepat(this)"><i style="background:#082f49"></i><i style="background:#38bdf8"></i>Slate</button>
+                <button type="button" class="palet-cepat-btn" data-palet-utama="#022c22" data-palet-aksen="#34d399" onclick="pakaiPaletCepat(this)"><i style="background:#022c22"></i><i style="background:#34d399"></i>Emerald</button>
+              </div>
+              <span class="ai-note">Warna poster sekarang hanya diatur di sini.</span>
+            </div>
             <details class="settings-details">
               <summary>Pengaturan lanjutan <span class="settings-summary-note">warna dari logo, gaya bahasa, larangan</span></summary>
               <div class="settings-body">
