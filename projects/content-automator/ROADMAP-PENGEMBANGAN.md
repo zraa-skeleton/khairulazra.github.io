@@ -198,6 +198,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 - [x] ~~Fallback layout lain tetap memakai jalur lama; hasil Feed 4:5 identik piksel-per-piksel dengan engine sebelumnya~~
 - [x] ~~Uji `node tests/paket.test.js` (20 uji) dan `node tests/sync.test.js` (15 uji)~~
 - [x] ~~Verifikasi Chrome headless: regresi 6 layout Feed = 0 beda piksel; Story 1080×1920 tanpa konten di bawah y=1500~~
+- [x] ~~Perapian kartu harga Story: mata uang kecil, angka dominan, periode tidak menabrak harga, footer brand ganda dihapus~~
 - [ ] Uji ulang di HP Android pengguna
 
 ---

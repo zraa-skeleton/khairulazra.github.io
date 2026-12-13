@@ -490,7 +490,7 @@
     return true;
   }
 
-  function drawPriceCard(ctx, data, pal, x, y, w, h, compact, tanpaPeriodeDefault) {
+  function drawPriceCard(ctx, data, pal, x, y, w, h, compact) {
     // Kartu kaca: bayangan lembut + isi translusen + garis sorot di tepi atas.
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
@@ -526,18 +526,78 @@
     ctx.fillStyle = accentGradient(ctx, x + 50, y, w - 100, pal);
     ctx.fillText(harga, x + 50, y + (compact ? 116 : 158));
 
-    const periodeTeks = String(data.periode || "").trim();
-    const periode = tanpaPeriodeDefault
-      ? periodeTeks
-        ? `Berlaku: ${periodeTeks}`
-        : ""
-      : `Berlaku: ${periodeTeks || "Periode Terbatas"}`;
-    if (periode) {
-      const ps = fitFont(ctx, periode, w - 100, compact ? 24 : 28, 17, "600", BODY_FONT);
-      setFont(ctx, "600", ps, BODY_FONT);
-      ctx.fillStyle = pal.muted;
-      ctx.fillText(periode, x + 50, y + (compact ? h - 24 : h - 48));
+    const periode = `Berlaku: ${data.periode || "Periode Terbatas"}`;
+    const ps = fitFont(ctx, periode, w - 100, compact ? 24 : 28, 17, "600", BODY_FONT);
+    setFont(ctx, "600", ps, BODY_FONT);
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(periode, x + 50, y + (compact ? h - 24 : h - 48));
+  }
+
+  // Kartu harga khusus Story: hierarki lebih rapi (mata uang kecil, angka
+  // dominan, periode di baris sendiri) dan tidak pernah menabrak teks.
+  function drawPriceCardStory(ctx, data, pal, x, y, w, h, compact) {
+    const f = Math.max(0.86, Math.min(1.08, h / 230));
+    const pad = 44;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
+    ctx.shadowBlur = 42;
+    ctx.shadowOffsetY = 18;
+    roundRectPath(ctx, x, y, w, h, 28);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    roundRectPath(ctx, x, y, w, h, 28);
+    ctx.stroke();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = pal.text;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 34, y + 3);
+    ctx.lineTo(x + w - 34, y + 3);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "700", Math.round(22 * f), BODY_FONT);
+    ctx.fillText("PENAWARAN TERBAIK", x + pad, y + Math.round(46 * f));
+
+    const mentah = String(data.harga || "").trim() || "Hubungi Kami";
+    const m = mentah.match(/^([A-Za-z$€£¥]{1,3})\s*(\d[\d.,]*.*)$/);
+    const mata = m ? m[1] : "";
+    const angka = m ? m[2] : mentah;
+    const numSize = fitFont(ctx, angka, w - pad * 2 - (mata ? 60 : 0), Math.round((compact ? 64 : 76) * f), 34, "800", HEAD_FONT);
+    const per = String(data.periode || "").trim();
+    const priceBase = y + Math.round(h * (per ? 0.56 : 0.62));
+    let hx = x + pad;
+    if (mata) {
+      setFont(ctx, "700", Math.round(numSize * 0.36), BODY_FONT);
+      const mataW = ctx.measureText(mata).width;
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(mata, hx, priceBase - numSize * 0.34);
+      hx += mataW + 10;
     }
+    ctx.fillStyle = pal.accent;
+    setFont(ctx, "800", numSize, HEAD_FONT);
+    ctx.fillText(angka, hx, priceBase);
+
+    if (per) {
+      const divY = priceBase + Math.round(20 * f);
+      const dg = ctx.createLinearGradient(x + pad, divY, x + w - pad, divY);
+      dg.addColorStop(0, hexAlpha(pal.accent, "00"));
+      dg.addColorStop(0.5, hexAlpha(pal.accent, "8C"));
+      dg.addColorStop(1, hexAlpha(pal.accent2 || pal.accent, "00"));
+      ctx.fillStyle = dg;
+      ctx.fillRect(x + pad, divY, w - pad * 2, 2);
+      setFont(ctx, "600", Math.round(24 * f), BODY_FONT);
+      ctx.fillStyle = pal.muted;
+      ctx.fillText("Berlaku: " + per, x + pad, divY + Math.round(30 * f));
+    }
+    ctx.textAlign = "left";
   }
 
   function ctaText(data) {
@@ -1063,8 +1123,7 @@
     drawBadge(ctx, data, pal, 90, SAFE_TOP, 460);
     drawPlatformPill(ctx, data, pal, 760, SAFE_TOP, 230);
     const harga = String(data.harga || "").trim();
-    const ctaY = SH - SAFE_BOTTOM - 140; // 1360: CTA tetap di atas safe area bawah
-    const footerY = SH - SAFE_BOTTOM - 22; // 1478
+    const ctaY = SH - SAFE_BOTTOM - 110; // 1390: CTA tetap di atas safe area bawah
 
     if (posisi === "atas") {
       const afterTitle = drawTextBlock(ctx, data.produk || "Nama Produk Promo", 90, 300, 900, {
@@ -1073,9 +1132,8 @@
       const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 28, 900, {
         size: 30, minSize: 21, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2
       });
-      if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(after + 30, 560), 900, 230, false, true);
+      if (harga) drawPriceCardStory(ctx, data, pal, 90, Math.min(after + 30, 560), 900, 230, false);
       drawCTA(ctx, pal, 90, ctaY, 560, null, data);
-      drawFooter(ctx, data, inkPal, 90, footerY);
       return;
     }
     if (posisi === "kiri") {
@@ -1085,9 +1143,8 @@
       const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 26, 620, {
         size: 28, minSize: 20, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 3
       });
-      if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(Math.max(after + 28, 760), 980), 560, 230, true, true);
+      if (harga) drawPriceCardStory(ctx, data, pal, 90, Math.min(Math.max(after + 28, 760), 980), 560, 230, true);
       drawCTA(ctx, pal, 90, ctaY, 520, null, data);
-      drawFooter(ctx, data, inkPal, 90, footerY);
       return;
     }
     const afterTitle = drawTextBlock(ctx, data.produk || "Nama Produk Promo", 90, 860, 900, {
@@ -1096,9 +1153,8 @@
     const after = drawTextBlock(ctx, `${audienceText(data)}`, 90, afterTitle + 28, 900, {
       size: 30, minSize: 21, weight: "500", color: inkPal.sub, family: BODY_FONT, lineHeight: 1.35, maxLines: 2
     });
-    if (harga) drawPriceCard(ctx, data, pal, 90, Math.min(after + 26, 1140), 900, 210, false, true);
+    if (harga) drawPriceCardStory(ctx, data, pal, 90, Math.min(after + 26, 1140), 900, 210, false);
     drawCTA(ctx, pal, 90, ctaY, 560, null, data);
-    drawFooter(ctx, data, inkPal, 90, footerY);
   }
 
   // AI Penuh versi Story: latar AI menutup seluruh 1080x1920 tanpa letterbox.
