@@ -723,6 +723,7 @@
     renderBarisPaket(draf.paketHarga || [], draf.ketentuan || []);
     window.sinkronBarisKeTeks();
     if (window.perbaruiValidasiTemplatePaket) window.perbaruiValidasiTemplatePaket();
+    perbaruiPratinjauBrand();
     showToastUrungkan("Draf paket sebelumnya dipulihkan.", "Buang Draf", () => {
       clearTimeout(timerDrafPaket);
       renderBarisPaket([], []);
@@ -931,6 +932,7 @@
     set("inpAudiens", "Lancarkan Operasional Bisnis Anda dengan Solusi Internet Premium dari Indibiz!");
     set("inpPaketTema", "indibiz");
     window.pilihModeTemplate("paket-harga");
+    perbaruiPratinjauBrand();
     showToastUrungkan("Preset Indibiz (Telkom) diterapkan: tema, logo, dan 6 paket terisi.", "Urungkan", () => {
       set("inpBrand", snapshot.brand);
       set("inpProduk", snapshot.produk);
@@ -939,6 +941,7 @@
       renderBarisPaket(snapshot.paket, snapshot.ketentuan);
       window.sinkronBarisKeTeks();
       window.pilihModeTemplate(snapshot.templatePoster || "");
+      perbaruiPratinjauBrand();
     });
   };
 
@@ -2842,6 +2845,7 @@
     );
     window.sinkronBarisKeTeks();
     window.pilihModeTemplate("paket-harga");
+    perbaruiPratinjauBrand();
     showToast("Contoh usaha dimuat. Ubah nama, harga, dan kontak sesuai usaha Anda.");
   };
 
@@ -3375,6 +3379,10 @@
     if (ctaEl) ctaEl.textContent = nilaiInput("inpCta") || "CTA default belum diisi";
     if (utamaEl) utamaEl.style.background = nilaiInput("inpWarnaUtama") || "#7f1d1d";
     if (aksenEl) aksenEl.style.background = nilaiInput("inpWarnaAksen") || "#f87171";
+    const ringkasBrand = document.getElementById("ringkasanBrand");
+    const ringkasKota = document.getElementById("ringkasanKota");
+    if (ringkasBrand) ringkasBrand.textContent = nilaiInput("inpBrand") || "Belum diisi";
+    if (ringkasKota) ringkasKota.textContent = nilaiInput("inpKota") || "Belum diisi";
   }
   window.perbaruiPratinjauBrand = perbaruiPratinjauBrand;
 

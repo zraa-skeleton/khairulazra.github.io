@@ -200,6 +200,7 @@ Link lokal: http://127.0.0.1:8765/index.html
 - [x] ~~Verifikasi Chrome headless: regresi 6 layout Feed = 0 beda piksel; Story 1080×1920 tanpa konten di bawah y=1500~~
 - [x] ~~Perapian kartu harga Story: mata uang kecil, angka dominan, periode tidak menabrak harga, footer brand ganda dihapus~~
 - [x] ~~Perapian kartu harga Feed: baseline harga adaptif terhadap tinggi kartu; periode tidak lagi menimpa harga (AI Visual 4:5)~~
+- [x] ~~Nama Brand & Kota dipindah ke Identitas Usaha (ID `inpBrand`/`inpKota` tetap); Studio hanya menampilkan ringkasan + tautan; Brand Kit tetap menyimpan keduanya~~
 - [ ] Uji ulang di HP Android pengguna
 
 ---

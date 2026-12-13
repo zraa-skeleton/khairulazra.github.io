@@ -257,17 +257,7 @@
         </div>
 
         <div class="studio-step" data-step="2">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="inpBrand">Nama Brand (opsional)</label>
-            <input type="text" id="inpBrand" value="" placeholder="Ikuti Identitas Usaha" />
-          </div>
-          <div class="form-group">
-            <label for="inpKota">Kota (opsional)</label>
-            <input type="text" id="inpKota" value="" placeholder="Ikuti Identitas Usaha" />
-          </div>
-        </div>
-        <span class="ai-note">Nama brand &amp; kota di sini juga dipakai saat menyimpan Identitas Usaha.</span>
+        <p class="ai-note" id="ringkasanIdentitasStudio">Brand: <strong id="ringkasanBrand">Belum diisi</strong> · Kota: <strong id="ringkasanKota">Belum diisi</strong> · <a class="mode-status-link" href="#brand" data-nav="brand">Ubah di Identitas Usaha</a></p>
 
         <div class="form-row">
           <div class="form-group">
@@ -427,6 +417,16 @@
       <details class="settings-details" id="brandKitDetails" open>
           <summary>Identitas &amp; gaya bahasa <span class="settings-summary-note">opsional</span></summary>
           <div class="settings-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inpBrand">Nama Brand / Usaha</label>
+                <input type="text" id="inpBrand" value="" placeholder="Contoh: Kopi Senja" />
+              </div>
+              <div class="form-group">
+                <label for="inpKota">Kota</label>
+                <input type="text" id="inpKota" value="" placeholder="Contoh: Bandung" />
+              </div>
+            </div>
             <div class="form-group">
               <label for="inpKategori">Jenis Usaha</label>
               <input type="text" id="inpKategori" placeholder="Contoh: Kedai kopi, laundry, klinik" />
