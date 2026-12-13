@@ -1878,6 +1878,10 @@ button:disabled {
   border-color: rgba(248, 113, 113, 0.4);
 }
 
+.ai-note.is-warning {
+  color: var(--warning-bright);
+}
+
 .akun-brand-conflict {
   margin: 0 0 0.8rem;
   padding: 0.6rem 0.7rem;

@@ -874,6 +874,7 @@
     if (grupPalet) grupPalet.classList.toggle("field-nonaktif", !!temaIndibiz);
     const inpTemplate = document.getElementById("inpTemplate");
     if (inpTemplate) inpTemplate.disabled = !!temaIndibiz;
+    perbaruiCatatanPalet();
 
     const grupFoto = document.getElementById("grupFoto");
     if (grupFoto) grupFoto.classList.toggle("field-nonaktif", !!temaIndibiz);
@@ -2029,6 +2030,39 @@
     perbaruiPratinjauBrand();
     showToast("Proyek dari akun dimuat ke Studio. Periksa teks sebelum generate ulang.");
   };
+
+  // Caption ikut berubah saat Platform/Gaya diganti (mode lokal saja, agar
+  // caption AI yang sudah dibuat tidak tertimpa).
+  let timerCaptionLangsung = null;
+  function jadwalkanCaptionLangsung() {
+    if (aiMode() !== "demo") return;
+    clearTimeout(timerCaptionLangsung);
+    timerCaptionLangsung = setTimeout(() => {
+      renderKartuCaption(window.CaptionEngine.generateLocalCaptions(bacaInputForm()));
+    }, 350);
+  }
+
+  function perbaruiCatatanPalet() {
+    const note = document.getElementById("catatanPalet");
+    if (!note) return;
+    const paket = nilaiInput("inpTemplatePoster") === "paket-harga";
+    const tema = nilaiInput("inpPaketTema") === "indibiz";
+    const brand = document.getElementById("inpPakaiWarnaBrand");
+    let teks = "Mengubah palet warna poster.";
+    let peringatan = false;
+    if (tema) {
+      teks = "Tema Indibiz aktif — pilihan warna dinonaktifkan.";
+      peringatan = true;
+    } else if (paket) {
+      teks = "Mode Daftar Paket memakai palet terangnya sendiri.";
+      peringatan = true;
+    } else if (brand && brand.checked) {
+      teks = "Warna brand aktif di Identitas Usaha menggantikan pilihan ini.";
+      peringatan = true;
+    }
+    note.textContent = teks;
+    note.classList.toggle("is-warning", peringatan);
+  }
 
   function renderKartuCaption(list) {
     currentCaptions = list || [];
@@ -3389,6 +3423,24 @@
       if (id && ID_BRAND_DIRTY.indexOf(id) >= 0) window.tandaiBrandDirty(true);
     });
   });
+
+  const inpPlatformLive = document.getElementById("inpPlatform");
+  if (inpPlatformLive) {
+    inpPlatformLive.addEventListener("change", () => {
+      window.renderPosterDariForm();
+      jadwalkanCaptionLangsung();
+    });
+  }
+  const inpNadaLive = document.getElementById("inpNada");
+  if (inpNadaLive) inpNadaLive.addEventListener("change", jadwalkanCaptionLangsung);
+  const inpWarnaBrandLive = document.getElementById("inpPakaiWarnaBrand");
+  if (inpWarnaBrandLive) {
+    inpWarnaBrandLive.addEventListener("change", () => {
+      perbaruiCatatanPalet();
+      window.renderVarianDariForm();
+    });
+  }
+  perbaruiCatatanPalet();
   // Jika field wajib yang tersembunyi di langkah lain tidak valid, pindahkan
   // pengguna ke langkah tersebut agar pesan validasi browser terlihat.
   const formKampanye = document.getElementById("campaignForm");
