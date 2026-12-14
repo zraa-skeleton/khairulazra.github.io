@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studi Kasus: Generator Konten Kampanye Otomatis | Khairul Azra</title>
-  <meta name="description" content="Studi kasus sistem produksi konten kampanye end-to-end: poster otomatis, caption AI, dan kalender penjadwalan via n8n dan Apps Script." />
+  <meta name="description" content="Studi kasus generator konten kampanye: poster digambar dengan Canvas, caption dari WebLLM atau Gemini, dan jadwal publikasi di Supabase." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -30,8 +30,8 @@
     <dl class="meta">
       <div><dt>Peran</dt><dd>Perancang &amp; pengembang <span class="konfirmasi">[konfirmasi]</span></dd></div>
       <div><dt>Periode</dt><dd><span class="konfirmasi">[konfirmasi]</span></dd></div>
-      <div><dt>Status</dt><dd>Live (mode demo + mode API)</dd></div>
-      <div><dt>Stack</dt><dd>Canvas, Gemini API, n8n, Apps Script</dd></div>
+      <div><dt>Status</dt><dd>Live — Trial Publik v2.25</dd></div>
+      <div><dt>Stack</dt><dd>Canvas, JavaScript, WebLLM, Gemini API, Cloudflare Workers AI, Supabase</dd></div>
     </dl>
 
     <div class="note">
@@ -57,27 +57,38 @@
       <ul>
         <li>
           <strong>Poster digambar di browser dengan Canvas.</strong> Parameter kampanye (judul,
-          subjudul, warna, kontak) langsung dirender menjadi gambar, sehingga pengguna melihat
-          hasilnya seketika tanpa menunggu server.
+          subjudul, warna, kontak) langsung dirender menjadi gambar. Pengguna melihat hasilnya
+          seketika tanpa menunggu server.
         </li>
         <li>
-          <strong>Dua mode mesin: demo dan live.</strong> Mode demo memakai mesin caption di sisi
-          klien; mode live mengirim data ke webhook n8n atau Google Apps Script. Peralihan mode
-          dilakukan dari satu dropdown, dan endpoint disimpan di pengaturan.
+          <strong>AI berlapis, bukan satu vendor.</strong> WebLLM menjalankan model bahasa di dalam
+          browser, jadi tidak butuh API key. Untuk model yang lebih besar, aplikasi memanggil Edge
+          Function <code>ai-proxy</code> di Supabase. Fungsi itu meneruskan permintaan ke Gemini,
+          Groq, atau Cloudflare Workers AI.
+        </li>
+        <li>
+          <strong>Situs tetap jalan tanpa API key.</strong> Kalau kunci belum diisi atau layanan AI
+          gagal, WebLLM di browser mengambil alih. Pengguna tidak kehilangan alur kerjanya.
         </li>
         <li>
           <strong>Caption dibuat tiga variasi.</strong> Tujuannya memberi pilihan nada, bukan satu
           teks final — pengguna tetap yang memutuskan.
         </li>
         <li>
+          <strong>Data dan login di Supabase.</strong> Auth email, tabel <code>projects</code>,
+          <code>schedules</code>, dan <code>brand_kits</code>, plus RLS: tiap pengguna hanya bisa
+          membaca datanya sendiri.
+        </li>
+        <li>
           <strong>Penjadwalan terpisah dari generasi konten.</strong> Kalender publikasi menyimpan
           rencana unggah; kegagalan jadwal tidak mematikan pembuatan konten.
         </li>
-        <li>
-          <strong>Backend disiapkan sebagai artefak.</strong> Workflow n8n dan skrip Apps Script
-          disimpan di repositori, jadi alurnya bisa dipasang ulang tanpa menebak konfigurasi.
-        </li>
       </ul>
+
+      <div class="note">
+        <strong>Riwayat:</strong> workflow n8n dan skrip Apps Script masih tersimpan di repositori
+        sebagai arsip. Keduanya tidak lagi terhubung ke aplikasi.
+      </div>
     </section>
 
     <section>
@@ -85,9 +96,9 @@
       <div class="alur">
         <div><strong>Input</strong>Form parameter kampanye: produk, judul promo, warna, kontak.</div>
         <div><strong>Poster</strong>Canvas merender poster dan menyiapkan unduhan gambar.</div>
-        <div><strong>Caption</strong>Mesin demo lokal atau Gemini lewat webhook n8n.</div>
-        <div><strong>Jadwal</strong>Kalender publikasi menyimpan tanggal dan kanal.</div>
-        <div><strong>Distribusi</strong>Webhook meneruskan konten ke alur otomasi.</div>
+        <div><strong>Caption</strong>WebLLM di browser, atau <code>ai-proxy</code> ke Gemini, Groq, dan Cloudflare Workers AI.</div>
+        <div><strong>Jadwal</strong>Supabase menyimpan tanggal dan kanal publikasi.</div>
+        <div><strong>Ekspor</strong>Poster dan caption diunduh, lalu diunggah ke kanal.</div>
       </div>
     </section>
 
@@ -114,9 +125,9 @@
     <section>
       <h2>Yang saya pelajari</h2>
       <p>
-        Otomasi yang berguna harus punya jalan mundur: kalau API mati atau kunci belum diisi,
-        pengguna tetap bisa bekerja. Itu sebabnya mode demo bukan sekadar hiasan, tapi bagian dari
-        desain sistem.
+        Otomasi yang berguna harus punya jalan mundur. Kalau API mati atau kunci belum diisi,
+        WebLLM di browser tetap bisa menulis caption. Itu sebabnya AI berlapis saya jadikan bagian
+        dari desain, bukan tambahan belakangan.
       </p>
       <div class="actions">
         <a class="btn btn-primary" href="../content-automator/index.html">Buka demo live &rarr;</a>
