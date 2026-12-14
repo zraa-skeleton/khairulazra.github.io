@@ -1,4 +1,4 @@
-# Privasi & Keamanan Data — Content Automator (Trial Publik v2.22)
+# Privasi & Keamanan Data — Content Automator (Trial Publik v2.25)
 
 Dokumen ini menjelaskan data apa yang diproses Content Automator, di mana data
 tersimpan, dan ke mana data dikirim. Ringkasan singkat juga tersedia di halaman

@@ -1,4 +1,4 @@
-# Troubleshooting — Content Automator (Trial Publik v2.23)
+# Troubleshooting — Content Automator (Trial Publik v2.25)
 
 Pesan error aplikasi sengaja dibedakan menurut penyebabnya. AI Text/Image kini
 memakai Edge Function `ai-proxy` di Supabase, jadi error bisa berasal dari
