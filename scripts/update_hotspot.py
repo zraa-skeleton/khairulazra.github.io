@@ -6,7 +6,13 @@ from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("NASA_FIRMS_KEY")
 BBOX_RIAU = "100.0,-1.1,103.8,2.9"
-URL_NASA = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{API_KEY}/VIIRS_SNPP_NRT/{BBOX_RIAU}/1"
+SUMBER_NASA = [
+    "VIIRS_SNPP_NRT",
+    "VIIRS_NOAA20_NRT",
+    "VIIRS_NOAA21_NRT",
+    "MODIS_NRT",
+]
+HARI_NASA = "3"
 FILE_OUT = "projects/peta-riau/assets/data/data_bencana.geojson"
 
 WILAYAH_RIAU = [
@@ -61,34 +67,53 @@ def tarik_hotspot_nasa(waktu_sekarang):
         print("Info: NASA_FIRMS_KEY belum diatur, melewati penarikan hotspot.")
         return [], False
 
-    try:
-        req = urllib.request.urlopen(URL_NASA, timeout=30)
-        lines = [line.decode("utf-8") for line in req.readlines()]
-        reader = csv.DictReader(lines)
-        if not reader.fieldnames or "latitude" not in reader.fieldnames:
-            print("Gagal menarik API NASA FIRMS: respons bukan CSV yang valid.")
-            return [], False
+    fitur_hotspot = []
+    sudah_ada = set()
+    berhasil = False
 
-        fitur_hotspot = []
+    for sumber in SUMBER_NASA:
+        url = (
+            f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/"
+            f"{API_KEY}/{sumber}/{BBOX_RIAU}/{HARI_NASA}"
+        )
+        try:
+            req = urllib.request.urlopen(url, timeout=30)
+            lines = [line.decode("utf-8") for line in req.readlines()]
+            reader = csv.DictReader(lines)
+            if not reader.fieldnames or "latitude" not in reader.fieldnames:
+                print(f"Gagal menarik {sumber} dari NASA FIRMS: respons bukan CSV yang valid.")
+                continue
+        except Exception as e:
+            print(f"Gagal menarik {sumber} dari NASA FIRMS: {e}")
+            continue
+
+        berhasil = True
+        jumlah = 0
         for row in reader:
             try:
                 lat = float(row["latitude"])
                 lon = float(row["longitude"])
             except (KeyError, TypeError, ValueError):
                 continue
-            conf = row.get("confidence", "nominal")
-            bright = row.get("bright_ti4", "-")
             acq_date = row.get("acq_date", "")
+            acq_time = row.get("acq_time", "")
+            kunci = (round(lat, 3), round(lon, 3), acq_date, acq_time)
+            if kunci in sudah_ada:
+                continue
+            sudah_ada.add(kunci)
+
+            conf = row.get("confidence", "nominal")
+            bright = row.get("bright_ti4") or row.get("brightness") or "-"
             wilayah = cari_wilayah_terdekat(lat, lon)
 
             fitur_hotspot.append({
                 "type": "Feature",
                 "properties": {
                     "jenis": "kebakaran",
-                    "judul": f"Hotspot Satelit VIIRS ({wilayah})",
+                    "judul": f"Hotspot Satelit {sumber} ({wilayah})",
                     "wilayah": wilayah,
                     "keterangan": (
-                        f"Tingkat kepercayaan: {str(conf).upper()}. "
+                        f"Sumber: {sumber}. Tingkat kepercayaan: {str(conf).upper()}. "
                         f"Suhu kecerahan: {bright} K. Radius pantau 1.5 km."
                     ),
                     "radius_km": 1.5,
@@ -99,10 +124,12 @@ def tarik_hotspot_nasa(waktu_sekarang):
                     "coordinates": [lon, lat],
                 },
             })
-        return fitur_hotspot, True
-    except Exception as e:
-        print(f"Gagal menarik API NASA FIRMS: {e}")
+            jumlah += 1
+        print(f"NASA FIRMS {sumber} ({HARI_NASA} hari): {jumlah} hotspot")
+
+    if not berhasil:
         return [], False
+    return fitur_hotspot, True
 
 
 def main():
