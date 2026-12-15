@@ -8,12 +8,18 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sync-hotspot-nasa
+  cancel-in-progress: false
+
 jobs:
   update-hotspot:
     runs-on: ubuntu-latest
     steps:
       - name: Ambil kode repositori
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Siapkan Python
         uses: actions/setup-python@v5
@@ -26,75 +32,20 @@ jobs:
         run: python scripts/update_hotspot.py
 
       - name: Tarik data kejadian/peringatan banjir (GDACS) ke GeoJSON
-        run: |
-          python - << 'EOF'
-          import json
-          import urllib.request
-          import xml.etree.ElementTree as ET
-          from datetime import datetime, timedelta, timezone
-
-          wib = timezone(timedelta(hours=7))
-          waktu = datetime.now(wib).strftime("%Y-%m-%d %H:%M WIB")
-          path = "projects/peta-riau/assets/data/data_bencana.geojson"
-
-          data = {"type": "FeatureCollection", "features": []}
-          try:
-              with open(path, "r", encoding="utf-8") as f:
-                  data = json.load(f)
-          except Exception:
-              pass
-
-          # Pertahankan hanya fitur kebakaran (banjir warga dikelola via Supabase)
-          fitur_kebakaran = [
-              ft for ft in data.get("features", [])
-              if ft.get("properties", {}).get("jenis") == "kebakaran"
-          ]
-
-          fitur_banjir_sat = []
-          try:
-              req = urllib.request.urlopen("https://www.gdacs.org/xml/rss.xml", timeout=25)
-              root = ET.fromstring(req.read())
-              for item in root.findall("./channel/item"):
-                  title = (item.findtext("title") or "").strip()
-                  desc = (item.findtext("description") or "").strip()
-                  gabung = (title + " " + desc).lower()
-                  if ("flood" in gabung or "banjir" in gabung) and any(
-                      k in gabung for k in ["riau", "sumatra", "sumatera", "indonesia"]
-                  ):
-                      lat_txt = item.findtext("{http://www.w3.org/2003/01/geo/wgs84_pos#}lat")
-                      lon_txt = item.findtext("{http://www.w3.org/2003/01/geo/wgs84_pos#}long")
-                      if lat_txt and lon_txt:
-                          fitur_banjir_sat.append({
-                              "type": "Feature",
-                              "properties": {
-                                  "jenis": "banjir_satelit",
-                                  "sumber": "GDACS_BANJIR",
-                                  "judul": f"[Satelit/Alert Banjir] {title}",
-                                  "wilayah": "Provinsi Riau",
-                                  "keterangan": f"Terdeteksi sistem peringatan banjir global/satelit. Sinkron: {waktu}",
-                                  "radius_km": 2.5,
-                                  "waktu": waktu,
-                              },
-                              "geometry": {
-                                  "type": "Point",
-                                  "coordinates": [float(lon_txt), float(lat_txt)],
-                              },
-                          })
-          except Exception as e:
-              print("Info GDACS:", e)
-
-          data["features"] = fitur_kebakaran + fitur_banjir_sat
-          with open(path, "w", encoding="utf-8") as f:
-              json.dump(data, f, indent=2)
-          print(f"Total fitur banjir satelit/alert Riau: {len(fitur_banjir_sat)}")
-          EOF
+        run: python scripts/update_gdacs.py
 
       - name: Simpan pembaruan GeoJSON ke repositori
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add projects/peta-riau/assets/data/data_bencana.geojson
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update hotspot & data banjir satelit" && git push --force)
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan data."
+            exit 0
+          fi
+          git commit -m "Auto-update hotspot & data banjir satelit"
+          git pull --rebase origin main
+          git push origin HEAD:main
 
       - name: Keep-alive database Supabase (24/7)
         env:
