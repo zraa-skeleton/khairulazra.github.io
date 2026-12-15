@@ -6,11 +6,11 @@ from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ.get("NASA_FIRMS_KEY")
 BBOX_RIAU = "100.0,-1.1,103.8,2.9"
+# Hanya sumber yang menghasilkan hotspot di Riau (lihat log run 49472010204).
+# Rentang 3 hari dipakai karena data tanggal terbaru masih tertinggal 1-2 hari.
 SUMBER_NASA = [
-    "VIIRS_SNPP_NRT",
     "VIIRS_NOAA20_NRT",
     "VIIRS_NOAA21_NRT",
-    "MODIS_NRT",
 ]
 HARI_NASA = "3"
 FILE_OUT = "projects/peta-riau/assets/data/data_bencana.geojson"
