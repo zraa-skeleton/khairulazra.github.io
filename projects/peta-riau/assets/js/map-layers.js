@@ -199,7 +199,7 @@
         const props = feature.properties || {};
         const nama = ambilNamaWilayahDariProps(props);
 
-        layer.bindTooltip(nama, {
+        layer.bindTooltip(escapeHtml(nama), {
           sticky: true,
           className: "wilayah-tooltip"
         });
@@ -442,7 +442,7 @@
 
       const [lat, lon] = meta.center;
       const precip = Number(info.precip ?? 0);
-      const temp = info.temp;
+      const temp = info.temp !== undefined && info.temp !== null ? Number(info.temp) : null;
 
       let warna = "#38bdf8";
       let statusHujan = "Berawan / Ringan";
@@ -462,12 +462,14 @@
         fillOpacity: precip > 0.2 ? 0.25 : 0.1
       });
 
+      const namaAman = escapeHtml(namaResmi);
+      const statusAman = escapeHtml(statusHujan);
       circle.bindPopup(
         `<div style="color:#0f172a;min-width:165px;">
-          <strong style="color:${warna};">Curah Hujan: ${namaResmi}</strong><br/>
-          <small>Status: <b>${statusHujan}</b></small><br/>
+          <strong style="color:${warna};">Curah Hujan: ${namaAman}</strong><br/>
+          <small>Status: <b>${statusAman}</b></small><br/>
           <small>Intensitas: <b>${precip.toFixed(1)} mm/jam</b></small>
-          ${temp !== undefined ? `<br/><small>Suhu: <b>${temp}°C</b></small>` : ""}
+          ${temp !== null ? `<br/><small>Suhu: <b>${temp.toFixed(1)}°C</b></small>` : ""}
         </div>`
       );
 
@@ -508,8 +510,8 @@
       .bindPopup(
         `<div style="color:#0f172a;">
           <strong>Lokasi GPS Anda</strong><br/>
-          <small>Lat: ${lat.toFixed(6)}, Lon: ${lon.toFixed(6)}</small><br/>
-          <small>Akurasi: ±${Math.round(accuracy || 0)} m</small>
+          <small>Lat: ${Number(lat).toFixed(6)}, Lon: ${Number(lon).toFixed(6)}</small><br/>
+          <small>Akurasi: ±${Math.round(Number(accuracy) || 0)} m</small>
         </div>`
       )
       .addTo(layerGPS)
