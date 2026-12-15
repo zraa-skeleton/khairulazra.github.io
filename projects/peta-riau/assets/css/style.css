@@ -181,7 +181,7 @@ button { cursor: pointer; font-weight: 600; }
 .event-item:hover { border-color: var(--accent); background: rgba(30, 41, 59, 1); }
 .event-item.fire { border-left: 3px solid var(--danger); }
 .event-item.flood { border-left: 3px solid var(--flood); }
-.event-item.satelit { border-left: 3px solid var(--sat); }
+.event-item.satelit, .event-item.sat { border-left: 3px solid var(--sat); }
 .event-item-info { display: flex; flex-direction: column; gap: 0.24rem; min-width: 0; flex: 1; }
 .tag-sumber {
   display: inline-block;
@@ -196,7 +196,7 @@ button { cursor: pointer; font-weight: 600; }
   border-radius: 4px;
 }
 .event-item.fire .tag-sumber { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.32); }
-.event-item.satelit .tag-sumber { color: #67e8f9; background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.32); }
+.event-item.satelit .tag-sumber, .event-item.sat .tag-sumber { color: #67e8f9; background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.32); }
 .event-item-info strong { font-size: 0.82rem; font-weight: 600; color: var(--text-main); line-height: 1.32; word-break: break-word; }
 .event-item-meta { font-size: 0.71rem; color: var(--text-muted); line-height: 1.3; }
 .btn-del-card { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 0.68rem; padding: 0.22rem 0.48rem; border-radius: 5px; flex-shrink: 0; }
@@ -228,6 +228,7 @@ button { cursor: pointer; font-weight: 600; }
 .legend .line-boundary { width: 16px; height: 14px; min-width: 16px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .legend .line-boundary::before { content: ""; width: 16px; border-top: 2.5px dashed #38bdf8; display: block; }
 .status-live { margin-top: 0.55rem; padding-top: 0.45rem; border-top: 1px solid var(--border); font-size: 0.74rem; color: #34d399; }
+.status-live.stale { color: #fbbf24; }
 
 .wilayah-tooltip { background: rgba(15, 23, 42, 0.92); border: 1px solid var(--accent); color: #f8fafc; font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 5px; }
 .wilayah-tooltip::before { display: none; }
@@ -272,6 +273,9 @@ button { cursor: pointer; font-weight: 600; }
 /* Toast */
 .toast-container { position: fixed; bottom: 16px; right: 16px; left: 16px; max-width: 380px; margin-left: auto; z-index: 3000; display: flex; flex-direction: column; gap: 0.45rem; pointer-events: none; }
 .toast { background: rgba(15, 23, 42, 0.96); border: 1px solid var(--accent); color: var(--text-main); padding: 0.55rem 0.85rem; border-radius: 7px; font-size: 0.78rem; }
+.toast.success { border-color: var(--success); color: #bbf7d0; }
+.toast.error { border-color: var(--danger); color: #fecaca; }
+.toast.info { border-color: var(--accent); color: #bae6fd; }
 
 /* Mobile */
 @media (max-width: 768px) {
