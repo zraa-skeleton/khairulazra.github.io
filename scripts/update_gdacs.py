@@ -11,8 +11,9 @@ from update_hotspot import (
 
 URL_GDACS = "https://www.gdacs.org/xml/rss.xml"
 NS_GEO = "{http://www.w3.org/2003/01/geo/wgs84_pos#}"
-# Bounding box Provinsi Riau (lon_min, lat_min, lon_max, lat_max)
-LON_MIN, LAT_MIN, LON_MAX, LAT_MAX = 100.0, -1.1, 103.8, 2.9
+# Bounding box Provinsi Riau (lat_min, lat_max, lon_min, lon_max)
+LAT_MIN, LAT_MAX = -1.1, 2.9
+LON_MIN, LON_MAX = 100.0, 103.8
 
 
 def dalam_bbox_riau(lat, lon):
@@ -21,7 +22,7 @@ def dalam_bbox_riau(lat, lon):
 
 def ambil_koordinat(item):
     lat_txt = item.findtext(NS_GEO + "lat")
-    lon_txt = item.findtext(NS_GEO + "long")
+    lon_txt = item.findtext(NS_GEO + "lon")
     if not lat_txt or not lon_txt:
         return None
     try:
@@ -32,8 +33,11 @@ def ambil_koordinat(item):
 
 def tarik_banjir_gdacs(waktu):
     try:
-        req = urllib.request.urlopen(URL_GDACS, timeout=25)
-        root = ET.fromstring(req.read())
+        req = urllib.request.Request(
+            URL_GDACS, headers={"User-Agent": "peta-riau-monitor/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=25) as res:
+            root = ET.fromstring(res.read())
     except Exception as e:
         print(f"Gagal menarik RSS GDACS: {e}")
         return [], False
@@ -84,10 +88,13 @@ def tarik_banjir_gdacs(waktu):
 
 def main():
     wib = timezone(timedelta(hours=7))
-    waktu = datetime.now(wib).strftime("%Y-%m-%d %H:%M WIB")
+    sekarang = datetime.now(wib)
+    waktu = sekarang.strftime("%Y-%m-%d %H:%M WIB")
+    waktu_iso = sekarang.isoformat(timespec="seconds")
 
     data_lama = muat_geojson(FILE_OUT)
     fitur_lama = data_lama.get("features", [])
+    meta_lama = data_lama.get("meta") if isinstance(data_lama.get("meta"), dict) else {}
     fitur_kebakaran = [
         ft for ft in fitur_lama
         if ft.get("properties", {}).get("jenis") == "kebakaran"
@@ -102,7 +109,15 @@ def main():
         fitur_banjir = fitur_banjir_lama
         print(f"Info: mempertahankan {len(fitur_banjir)} alert banjir dari data sebelumnya.")
 
-    simpan_geojson(FILE_OUT, fitur_kebakaran + fitur_banjir)
+    meta = {
+        **meta_lama,
+        "banjir_satelit_sync": waktu_iso if berhasil else meta_lama.get("banjir_satelit_sync", ""),
+        "banjir_satelit_sync_wib": waktu if berhasil else meta_lama.get("banjir_satelit_sync_wib", ""),
+        "hotspot_count": len(fitur_kebakaran),
+        "banjir_satelit_count": len(fitur_banjir),
+    }
+
+    simpan_geojson(FILE_OUT, fitur_kebakaran + fitur_banjir, meta)
     print(f"Total fitur banjir satelit/alert Riau: {len(fitur_banjir)}")
 
 
