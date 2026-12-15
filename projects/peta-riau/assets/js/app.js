@@ -11,8 +11,10 @@
     clickAddFloodEnabled: false,
     hotspot: [],
     banjirSatelit: [],
+    gdacsSatelit: [],
     banjir: [],
     hujan: {},
+    dataMeta: {},
     lastRingkasan: {
       hotspotCount: 0,
       banjirCount: 0,
@@ -269,6 +271,21 @@
 
   window.muatAntreanAdmin = muatAntreanAdmin;
 
+  function gabungBanjirSatelit() {
+    const hasil = [];
+    const kunciAda = new Set();
+    const tambah = (fitur) => {
+      const c = (fitur && fitur.geometry && fitur.geometry.coordinates) || [];
+      const kunci = `${Number(c[1]).toFixed(3)},${Number(c[0]).toFixed(3)}`;
+      if (kunciAda.has(kunci)) return;
+      kunciAda.add(kunci);
+      hasil.push(fitur);
+    };
+    (state.banjirSatelit || []).forEach(tambah);
+    (state.gdacsSatelit || []).forEach(tambah);
+    return hasil;
+  }
+
   function renderAll() {
     updatePanelTitle();
     updateRainCard();
@@ -282,7 +299,7 @@
     const ringkasan = mapApi.renderKejadian({
       fiturHotspot: state.hotspot,
       fiturBanjir: state.banjir,
-      fiturBanjirSatelit: state.banjirSatelit,
+      fiturBanjirSatelit: gabungBanjirSatelit(),
       wilayahTerpilih: state.wilayah,
       isAdmin,
       onDeleteFlood: hapusLaporanBanjir
@@ -369,6 +386,7 @@
     }
     state.hotspot = bencana.hotspot || [];
     state.banjirSatelit = bencana.banjirSatelit || [];
+    state.dataMeta = bencana.meta || {};
   }
 
   async function muatLaporanBanjir() {
@@ -388,9 +406,69 @@
   }
 
   async function muatDataBencanaSaja() {
-    const bencana = await dataApi.fetchDataBencanaGeoJSON();
-    state.hotspot = bencana.hotspot || [];
-    state.banjirSatelit = bencana.banjirSatelit || [];
+    try {
+      const bencana = await dataApi.fetchDataBencanaGeoJSON();
+      state.hotspot = bencana.hotspot || [];
+      state.banjirSatelit = bencana.banjirSatelit || [];
+      state.dataMeta = bencana.meta || {};
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function muatBanjirGDACS() {
+    if (typeof dataApi.fetchBanjirSatelitGDACS !== "function") return;
+    try {
+      const hasil = await dataApi.fetchBanjirSatelitGDACS();
+      if (!hasil) return;
+      state.gdacsSatelit = Array.isArray(hasil.features) ? hasil.features : [];
+      state.dataMeta = {
+        ...(state.dataMeta || {}),
+        gdacs_ok: Boolean(hasil.ok),
+        gdacs_sync: new Date().toISOString()
+      };
+      renderAll();
+      perbaruiStatusSinkron();
+    } catch (_) {}
+  }
+
+  function parseWaktuSatelit() {
+    const meta = state.dataMeta || {};
+    const iso = meta.hotspot_sync || meta.banjir_satelit_sync || "";
+    let tanggal = iso ? new Date(iso) : null;
+    if (!tanggal || Number.isNaN(tanggal.getTime())) {
+      const contoh = (state.hotspot[0] || state.banjirSatelit[0] || {}).properties || {};
+      const cocok = String(contoh.waktu || "").match(/Sinkron:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/);
+      if (cocok) {
+        const [tgl, jam] = cocok[1].split(" ");
+        tanggal = new Date(`${tgl}T${jam}:00+07:00`);
+      }
+    }
+    return tanggal && !Number.isNaN(tanggal.getTime()) ? tanggal : null;
+  }
+
+  function perbaruiStatusSinkron() {
+    const statusEl = document.getElementById("lastUpdate");
+    if (!statusEl) return;
+    const jam = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" });
+    const waktuSatelit = parseWaktuSatelit();
+    if (!waktuSatelit) {
+      statusEl.textContent = `● Siaran ${jam} WIB • Data satelit belum tersedia`;
+      statusEl.classList.add("stale");
+      return;
+    }
+    const label = waktuSatelit.toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    const umurMenit = Math.max(0, Math.round((Date.now() - waktuSatelit.getTime()) / 60000));
+    const terlambat = umurMenit > 60;
+    statusEl.textContent = `● Siaran ${jam} WIB • Satelit ${label} WIB${terlambat ? ` • tertunda ${umurMenit} mnt` : ""}`;
+    statusEl.classList.toggle("stale", terlambat);
   }
 
   async function muatSemuaData(initial = false) {
@@ -405,11 +483,9 @@
     }
 
     renderAll();
-
-    if (statusEl) {
-      const jam = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" });
-      statusEl.textContent = `● Aktif • Sinkron ${jam} WIB`;
-    }
+    perbaruiStatusSinkron();
+    // GDACS berjalan di latar belakang agar tidak menahan render awal.
+    muatBanjirGDACS();
   }
 
   function prosesKoordinatPeta(latlng) {
@@ -978,6 +1054,13 @@
   const dateFilterEl = document.getElementById("filterTanggal");
   if (dateFilterEl) {
     dateFilterEl.value = todayStr;
+  }
+
+  if (typeof dataApi.onAdminSessionChange === "function") {
+    dataApi.onAdminSessionChange(() => {
+      syncAdminUI();
+      renderAll();
+    });
   }
 
   muatSemuaData(true);
