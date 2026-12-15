@@ -33,6 +33,42 @@
   const ADMIN_SESSION_KEY = "peta_riau_admin_session";
   const ADMIN_REFRESH_MARGIN_SEC = 60;
   let adminRefreshPromise = null;
+  let adminRefreshTimer = null;
+  const adminSessionListeners = new Set();
+
+  function onAdminSessionChange(cb) {
+    if (typeof cb !== "function") return () => {};
+    adminSessionListeners.add(cb);
+    return () => adminSessionListeners.delete(cb);
+  }
+
+  function notifyAdminSessionChange() {
+    const session = getAdminSession();
+    adminSessionListeners.forEach((cb) => {
+      try {
+        cb(session);
+      } catch (_) {}
+    });
+  }
+
+  function jadwalkanRefreshOtomatis() {
+    if (adminRefreshTimer) {
+      clearTimeout(adminRefreshTimer);
+      adminRefreshTimer = null;
+    }
+    const session = getAdminSession();
+    if (!session.token || !session.refresh_token || !session.expires_at) return;
+    const detik =
+      Number(session.expires_at) - Math.floor(Date.now() / 1000) - ADMIN_REFRESH_MARGIN_SEC;
+    const delayMs = Math.max(5, Math.min(detik, 2147483)) * 1000;
+    adminRefreshTimer = setTimeout(async () => {
+      try {
+        await ensureAdminSession(true);
+      } catch (_) {
+        // Sesi sudah dibersihkan di refreshAdminSession bila token tidak valid.
+      }
+    }, delayMs);
+  }
 
   function getAdminSession() {
     try {
@@ -52,9 +88,14 @@
         sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sessionObj));
       }
     } catch (_) {}
+    notifyAdminSessionChange();
   }
 
   function logoutAdmin() {
+    if (adminRefreshTimer) {
+      clearTimeout(adminRefreshTimer);
+      adminRefreshTimer = null;
+    }
     setAdminSession(null);
   }
 
@@ -69,21 +110,29 @@
       logoutAdmin();
       throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
     }
-    const res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method: "POST",
-      headers: {
-        apikey: cfg.SUPABASE_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ refresh_token: session.refresh_token })
-    });
+    let res;
+    try {
+      res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: {
+          apikey: cfg.SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+    } catch (_) {
+      throw new Error("Tidak dapat terhubung ke server sesi admin. Coba lagi.");
+    }
     let data = {};
     try {
       data = await res.json();
     } catch (_) {}
     if (!res.ok || !data.access_token) {
-      logoutAdmin();
-      throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        logoutAdmin();
+        throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
+      }
+      throw new Error("Gagal memperbarui sesi admin. Coba lagi.");
     }
     const sessionBaru = {
       token: data.access_token,
@@ -101,7 +150,10 @@
       throw new Error("Silakan login sebagai admin terlebih dahulu.");
     }
     const perluSegar = forceRefresh || isTokenExpired(session);
-    if (!perluSegar) return session;
+    if (!perluSegar) {
+      jadwalkanRefreshOtomatis();
+      return session;
+    }
     if (!session.refresh_token) {
       logoutAdmin();
       throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
@@ -111,7 +163,9 @@
         adminRefreshPromise = null;
       });
     }
-    return await adminRefreshPromise;
+    const sesiBaru = await adminRefreshPromise;
+    jadwalkanRefreshOtomatis();
+    return sesiBaru;
   }
 
   async function adminFetch(url, options = {}, bolehRetry = true) {
@@ -174,6 +228,7 @@
       expires_at: data.expires_at || Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600)
     };
     setAdminSession(session);
+    jadwalkanRefreshOtomatis();
     return session;
   }
 
@@ -188,21 +243,106 @@
     return null;
   }
 
+  const GDACS_FLOOD_URL =
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=FL";
+  const BBOX_RIAU = { latMin: -1.1, latMax: 2.9, lonMin: 100.0, lonMax: 103.8 };
+
+  function cariWilayahTerdekat(lat, lon) {
+    const entries = Object.entries(cfg.KOORDINAT_RIAU || {}).filter(([k]) => k !== "all");
+    if (entries.length === 0) return "Provinsi Riau";
+    let terbaik = entries[0][0];
+    let jarakMin = Infinity;
+    entries.forEach(([nama, info]) => {
+      const [wLat, wLon] = info.center || [];
+      if (typeof wLat !== "number" || typeof wLon !== "number") return;
+      const d = (lat - wLat) ** 2 + (lon - wLon) ** 2;
+      if (d < jarakMin) {
+        jarakMin = d;
+        terbaik = nama;
+      }
+    });
+    return terbaik;
+  }
+
+  async function fetchBanjirSatelitGDACS() {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
+    try {
+      const res = await fetch(GDACS_FLOOD_URL, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return { features: [], ok: false };
+      const json = await res.json();
+      const features = [];
+      const sudahAda = new Set();
+      const sinkron = formatWaktuWIB(new Date().toISOString());
+
+      (json.features || []).forEach((f) => {
+        const koordinat = f && f.geometry && f.geometry.coordinates;
+        if (!Array.isArray(koordinat) || koordinat.length < 2) return;
+        const [lon, lat] = koordinat.map(Number);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+        if (
+          lat < BBOX_RIAU.latMin ||
+          lat > BBOX_RIAU.latMax ||
+          lon < BBOX_RIAU.lonMin ||
+          lon > BBOX_RIAU.lonMax
+        ) {
+          return;
+        }
+        const p = f.properties || {};
+        const title = String(p.eventname || p.name || "Peringatan Banjir").trim();
+        const kunci = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+        if (sudahAda.has(kunci)) return;
+        sudahAda.add(kunci);
+
+        const severity = p.severitytext ? `Tingkat: ${p.severitytext}. ` : "";
+        features.push({
+          type: "Feature",
+          properties: {
+            jenis: "banjir_satelit",
+            sumber: "GDACS_BANJIR",
+            judul: `[Satelit/Alert Banjir] ${title}`,
+            wilayah: cariWilayahTerdekat(lat, lon),
+            keterangan: `${severity}Terdeteksi sistem peringatan banjir global/satelit (GDACS). Sinkron: ${sinkron}`,
+            radius_km: 2.5,
+            waktu: formatWaktuWIB(p.fromdate || new Date().toISOString())
+          },
+          geometry: { type: "Point", coordinates: [lon, lat] }
+        });
+      });
+
+      return { features, ok: true };
+    } catch (_) {
+      if (timer) clearTimeout(timer);
+      return { features: [], ok: false };
+    }
+  }
+
   async function fetchDataBencanaGeoJSON() {
     const jalur = ["assets/data/data_bencana.geojson", "data_bencana.geojson"];
+    let hotspot = [];
+    let banjirSatelit = [];
+    let meta = {};
     for (const path of jalur) {
       try {
-        const res = await fetch(`${path}?t=${Date.now()}`);
+        const res = await fetch(`${path}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) continue;
         const json = await res.json();
         const features = json.features || [];
-        return {
-          hotspot: features.filter((f) => f.properties && f.properties.jenis === "kebakaran"),
-          banjirSatelit: features.filter((f) => f.properties && f.properties.jenis === "banjir_satelit")
-        };
+        hotspot = features.filter((f) => f.properties && f.properties.jenis === "kebakaran");
+        banjirSatelit = features.filter(
+          (f) => f.properties && f.properties.jenis === "banjir_satelit"
+        );
+        meta = json.meta && typeof json.meta === "object" ? json.meta : {};
+        break;
       } catch (_) {}
     }
-    return { hotspot: [], banjirSatelit: [] };
+
+    return { hotspot, banjirSatelit, meta };
   }
 
   function formatWaktuWIB(isoStr) {
@@ -366,9 +506,15 @@
       entries.map(async ([wilayah, meta]) => {
         if (!meta || !meta.center) return;
         const [lat, lon] = meta.center;
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
         try {
           const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation&timezone=Asia%2FJakarta`;
-          const res = await fetch(url);
+          const res = await fetch(url, {
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
           if (!res.ok) return;
           const json = await res.json();
           const curr = json.current || {};
@@ -376,7 +522,9 @@
             precip: Number(curr.precipitation ?? 0),
             temp: curr.temperature_2m
           };
-        } catch (_) {}
+        } catch (_) {
+          if (timer) clearTimeout(timer);
+        }
       })
     );
 
@@ -386,10 +534,12 @@
   window.PetaRiauData = {
     getReporterKey,
     getAdminSession,
+    onAdminSessionChange,
     loginAdmin,
     logoutAdmin,
     fetchBatasWilayah,
     fetchDataBencanaGeoJSON,
+    fetchBanjirSatelitGDACS,
     fetchLaporanBanjirSupabase,
     fetchSemuaLaporanAdminSupabase,
     updateStatusLaporanBanjirSupabase,
