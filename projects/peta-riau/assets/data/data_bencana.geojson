@@ -1,4 +1,311 @@
 {
   "type": "FeatureCollection",
-  "features": []
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 306.27 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.39351,
+          2.73837
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Pelalawan)",
+        "wilayah": "Kab. Pelalawan",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 299.82 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.89175,
+          0.44157
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kota Pekanbaru)",
+        "wilayah": "Kota Pekanbaru",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 301.04 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.38862,
+          0.78901
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kota Pekanbaru)",
+        "wilayah": "Kota Pekanbaru",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 299.08 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.39181,
+          0.84549
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Rokan Hilir)",
+        "wilayah": "Kab. Rokan Hilir",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 297.32 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          100.80522,
+          1.68193
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 308.84 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.39173,
+          2.74158
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Indragiri Hilir)",
+        "wilayah": "Kab. Indragiri Hilir",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 335.76 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.1917,
+          -0.4896
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Pekanbaru)",
+        "wilayah": "Kota Pekanbaru",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 303.66 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.39169,
+          0.84832
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 321.55 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.47706,
+          1.67164
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.49 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.12881,
+          2.2637
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 314.95 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.81655,
+          2.53304
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 312.73 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.81711,
+          2.53396
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 305.01 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-13 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.81339,
+          2.53455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 328.13 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.47335,
+          1.67384
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 323.11 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.12745,
+          2.26321
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 321.84 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.12666,
+          2.26604
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.33 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-14 (Sinkron: 2026-12-15 12:34 WIB)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.47609,
+          1.67276
+        ]
+      }
+    }
+  ]
 }
