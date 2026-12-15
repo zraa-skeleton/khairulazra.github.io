@@ -30,10 +30,15 @@
     }
   }
 
+  const ADMIN_SESSION_KEY = "peta_riau_admin_session";
+  const ADMIN_REFRESH_MARGIN_SEC = 60;
+  let adminRefreshPromise = null;
+
   function getAdminSession() {
     try {
-      const raw = sessionStorage.getItem("peta_riau_admin_session");
-      return raw ? JSON.parse(raw) : {};
+      const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
     } catch (_) {
       return {};
     }
@@ -42,15 +47,108 @@
   function setAdminSession(sessionObj) {
     try {
       if (!sessionObj) {
-        sessionStorage.removeItem("peta_riau_admin_session");
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
       } else {
-        sessionStorage.setItem("peta_riau_admin_session", JSON.stringify(sessionObj));
+        sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sessionObj));
       }
     } catch (_) {}
   }
 
   function logoutAdmin() {
     setAdminSession(null);
+  }
+
+  function isTokenExpired(session) {
+    if (!session || !session.token) return true;
+    if (!session.expires_at) return false;
+    return Number(session.expires_at) <= Math.floor(Date.now() / 1000) + ADMIN_REFRESH_MARGIN_SEC;
+  }
+
+  async function refreshAdminSession(session) {
+    if (!session || !session.refresh_token) {
+      logoutAdmin();
+      throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
+    }
+    const res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: {
+        apikey: cfg.SUPABASE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    });
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (_) {}
+    if (!res.ok || !data.access_token) {
+      logoutAdmin();
+      throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
+    }
+    const sessionBaru = {
+      token: data.access_token,
+      refresh_token: data.refresh_token || session.refresh_token,
+      email: data.user?.email || session.email || "",
+      expires_at: data.expires_at || Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600)
+    };
+    setAdminSession(sessionBaru);
+    return sessionBaru;
+  }
+
+  async function ensureAdminSession(forceRefresh = false) {
+    const session = getAdminSession();
+    if (!session.token) {
+      throw new Error("Silakan login sebagai admin terlebih dahulu.");
+    }
+    const perluSegar = forceRefresh || isTokenExpired(session);
+    if (!perluSegar) return session;
+    if (!session.refresh_token) {
+      logoutAdmin();
+      throw new Error("Sesi admin kedaluwarsa. Silakan login ulang.");
+    }
+    if (!adminRefreshPromise) {
+      adminRefreshPromise = refreshAdminSession(session).finally(() => {
+        adminRefreshPromise = null;
+      });
+    }
+    return await adminRefreshPromise;
+  }
+
+  async function adminFetch(url, options = {}, bolehRetry = true) {
+    const session = await ensureAdminSession();
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        apikey: cfg.SUPABASE_KEY,
+        Authorization: `Bearer ${session.token}`
+      }
+    });
+    if (res.status !== 401) return res;
+
+    if (!bolehRetry) {
+      logoutAdmin();
+      throw new Error("Sesi admin tidak valid. Silakan login ulang.");
+    }
+
+    const terkini = getAdminSession();
+    let sesiBaru = terkini;
+    if (!terkini.token || terkini.token === session.token) {
+      sesiBaru = await ensureAdminSession(true);
+    }
+    const resBaru = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        apikey: cfg.SUPABASE_KEY,
+        Authorization: `Bearer ${sesiBaru.token}`
+      }
+    });
+    if (resBaru.status === 401) {
+      logoutAdmin();
+      throw new Error("Sesi admin tidak valid. Silakan login ulang.");
+    }
+    return resBaru;
   }
 
   async function loginAdmin(email, password) {
@@ -71,7 +169,9 @@
     }
     const session = {
       token: data.access_token,
-      email: data.user?.email || email
+      refresh_token: data.refresh_token || "",
+      email: data.user?.email || email,
+      expires_at: data.expires_at || Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600)
     };
     setAdminSession(session);
     return session;
@@ -172,22 +272,12 @@
   }
 
   async function fetchSemuaLaporanAdminSupabase(statusFilter = "pending") {
-    const session = getAdminSession();
-    if (!session.token) {
-      throw new Error("Silakan login sebagai admin terlebih dahulu.");
-    }
-
     let url = `${cfg.SUPABASE_URL}/rest/v1/laporan_banjir?select=*&order=created_at.desc`;
     if (statusFilter && statusFilter !== "all") {
       url += `&status=eq.${encodeURIComponent(statusFilter)}`;
     }
 
-    const res = await fetch(url, {
-      headers: {
-        apikey: cfg.SUPABASE_KEY,
-        Authorization: `Bearer ${session.token}`
-      }
-    });
+    const res = await adminFetch(url);
 
     if (!res.ok) {
       const errText = await res.text();
@@ -198,16 +288,9 @@
   }
 
   async function updateStatusLaporanBanjirSupabase(id, statusBaru) {
-    const session = getAdminSession();
-    if (!session.token) {
-      throw new Error("Sesi admin tidak ditemukan. Silakan login ulang.");
-    }
-
-    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/laporan_banjir?id=eq.${encodeURIComponent(id)}`, {
+    const res = await adminFetch(`${cfg.SUPABASE_URL}/rest/v1/laporan_banjir?id=eq.${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: {
-        apikey: cfg.SUPABASE_KEY,
-        Authorization: `Bearer ${session.token}`,
         "Content-Type": "application/json",
         Prefer: "return=representation"
       },
@@ -264,17 +347,8 @@
   }
 
   async function hapusLaporanBanjirSupabase(id) {
-    const session = getAdminSession();
-    if (!session.token) {
-      throw new Error("Hanya admin yang dapat menghapus laporan.");
-    }
-
-    const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/laporan_banjir?id=eq.${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: {
-        apikey: cfg.SUPABASE_KEY,
-        Authorization: `Bearer ${session.token}`
-      }
+    const res = await adminFetch(`${cfg.SUPABASE_URL}/rest/v1/laporan_banjir?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE"
     });
 
     if (!res.ok) {

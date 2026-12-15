@@ -254,7 +254,16 @@
         listEl.appendChild(item);
       });
     } catch (err) {
-      listEl.innerHTML = `<div style="font-size:0.72rem;color:#fca5a5;">${err.message}</div>`;
+      listEl.textContent = "";
+      const pesan = document.createElement("div");
+      pesan.style.cssText = "font-size:0.72rem;color:#fca5a5;";
+      pesan.textContent = err.message || "Gagal memuat antrean moderasi.";
+      listEl.appendChild(pesan);
+      syncAdminUI();
+      if (!dataApi.getAdminSession().token) {
+        box.style.display = "none";
+        countEl.textContent = "0";
+      }
     }
   }
 

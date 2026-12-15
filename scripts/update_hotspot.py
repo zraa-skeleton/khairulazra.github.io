@@ -32,34 +32,50 @@ def cari_wilayah_terdekat(lat, lon):
     )[0]
 
 
-def muat_fitur_banjir_satelit_tersedia(path):
+def muat_geojson(path):
     if not os.path.exists(path):
-        return []
+        return {"type": "FeatureCollection", "features": []}
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return [
-            ft for ft in data.get("features", [])
-            if ft.get("properties", {}).get("jenis") == "banjir_satelit"
-        ]
+        if isinstance(data, dict) and isinstance(data.get("features"), list):
+            return data
     except Exception:
-        return []
+        pass
+    return {"type": "FeatureCollection", "features": []}
+
+
+def simpan_geojson(path, fitur):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = {"type": "FeatureCollection", "features": fitur}
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.replace(tmp_path, path)
 
 
 def tarik_hotspot_nasa(waktu_sekarang):
-    fitur_hotspot = []
+    """Kembalikan (daftar_fitur, berhasil). Saat gagal, pemanggil mempertahankan data lama."""
     if not API_KEY:
         print("Info: NASA_FIRMS_KEY belum diatur, melewati penarikan hotspot.")
-        return fitur_hotspot
+        return [], False
 
     try:
         req = urllib.request.urlopen(URL_NASA, timeout=30)
         lines = [line.decode("utf-8") for line in req.readlines()]
         reader = csv.DictReader(lines)
+        if not reader.fieldnames or "latitude" not in reader.fieldnames:
+            print("Gagal menarik API NASA FIRMS: respons bukan CSV yang valid.")
+            return [], False
 
+        fitur_hotspot = []
         for row in reader:
-            lat = float(row["latitude"])
-            lon = float(row["longitude"])
+            try:
+                lat = float(row["latitude"])
+                lon = float(row["longitude"])
+            except (KeyError, TypeError, ValueError):
+                continue
             conf = row.get("confidence", "nominal")
             bright = row.get("bright_ti4", "-")
             acq_date = row.get("acq_date", "")
@@ -83,26 +99,38 @@ def tarik_hotspot_nasa(waktu_sekarang):
                     "coordinates": [lon, lat],
                 },
             })
+        return fitur_hotspot, True
     except Exception as e:
         print(f"Gagal menarik API NASA FIRMS: {e}")
-
-    return fitur_hotspot
+        return [], False
 
 
 def main():
     wib = timezone(timedelta(hours=7))
     waktu_sekarang = datetime.now(wib).strftime("%Y-%m-%d %H:%M WIB")
 
-    os.makedirs(os.path.dirname(FILE_OUT), exist_ok=True)
-    fitur_hotspot = tarik_hotspot_nasa(waktu_sekarang)
-    fitur_banjir_sat = muat_fitur_banjir_satelit_tersedia(FILE_OUT)
+    data_lama = muat_geojson(FILE_OUT)
+    fitur_lama = data_lama.get("features", [])
+    fitur_banjir_sat = [
+        ft for ft in fitur_lama
+        if ft.get("properties", {}).get("jenis") == "banjir_satelit"
+    ]
+    fitur_hotspot_lama = [
+        ft for ft in fitur_lama
+        if ft.get("properties", {}).get("jenis") == "kebakaran"
+    ]
 
-    geojson_baru = {
-        "type": "FeatureCollection",
-        "features": fitur_hotspot + fitur_banjir_sat,
-    }
+    fitur_hotspot, berhasil = tarik_hotspot_nasa(waktu_sekarang)
+    if not berhasil:
+        fitur_hotspot = fitur_hotspot_lama
+        print(f"Info: mempertahankan {len(fitur_hotspot)} hotspot dari data sebelumnya.")
 
-    with open(FILE_OUT, "w", encoding="utf-8") as f:
-        json.dump(geojson_baru, f, indent=2)
-
+    simpan_geojson(FILE_OUT, fitur_hotspot + fitur_banjir_sat)
     print(
+        f"Hotspot NASA: {len(fitur_hotspot)} fitur. "
+        f"Banjir satelit dipertahankan: {len(fitur_banjir_sat)} fitur."
+    )
+
+
+if __name__ == "__main__":
+    main()

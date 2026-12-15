@@ -269,17 +269,29 @@
     return terdeteksi === wilayahTerpilih;
   }
 
+  function escapeHtml(nilai) {
+    return String(nilai ?? "").replace(/[&<>"']/g, (ch) => {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
   function buatKontenPopup(p, warna, isAdmin) {
-    const hapusBtn =
-      isAdmin && p.jenis === "banjir" && p.id !== undefined
-        ? `<button type="button" onclick="window.__hapusLaporanSupabase && window.__hapusLaporanSupabase(${p.id})" style="margin-top:8px;padding:4px 8px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.75rem;font-weight:600;">Hapus Laporan Ini</button>`
-        : "";
+    const idLaporan = Number(p.id);
+    const idValid = isAdmin && p.jenis === "banjir" && Number.isInteger(idLaporan) && idLaporan > 0;
+    const judulAman = escapeHtml(p.judul || "Kejadian");
+    const wilayahAman = escapeHtml(p.wilayah || "Provinsi Riau");
+    const keteranganAman = escapeHtml(p.keterangan || "-");
+    const waktuAman = escapeHtml(p.waktu || "-");
+
+    const hapusBtn = idValid
+      ? `<button type="button" data-hapus-laporan="${idLaporan}" class="btn-hapus-popup" style="margin-top:8px;padding:4px 8px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:0.75rem;font-weight:600;">Hapus Laporan Ini</button>`
+      : "";
 
     return `<div style="color:#0f172a;min-width:190px;">
-      <strong style="color:${warna};">${p.judul || "Kejadian"}</strong><br/>
-      <small>Wilayah: <b>${p.wilayah || "Provinsi Riau"}</b></small>
-      <p style="margin:5px 0;font-size:0.82rem;">${p.keterangan || "-"}</p>
-      <small style="color:#64748b;">${p.waktu || "-"}</small>
+      <strong style="color:${warna};">${judulAman}</strong><br/>
+      <small>Wilayah: <b>${wilayahAman}</b></small>
+      <p style="margin:5px 0;font-size:0.82rem;">${keteranganAman}</p>
+      <small style="color:#64748b;">${waktuAman}</small>
       ${hapusBtn}
     </div>`;
   }
@@ -515,6 +527,18 @@
 
     map.flyTo([lat, lon], 14, { duration: 1.0 });
   }
+
+  map.on("popupopen", (e) => {
+    const popupEl = e.popup && e.popup.getElement ? e.popup.getElement() : null;
+    const tombol = popupEl ? popupEl.querySelector("[data-hapus-laporan]") : null;
+    if (!tombol) return;
+    tombol.addEventListener("click", () => {
+      const id = Number(tombol.getAttribute("data-hapus-laporan"));
+      if (Number.isInteger(id) && id > 0 && typeof window.__hapusLaporanSupabase === "function") {
+        window.__hapusLaporanSupabase(id);
+      }
+    });
+  });
 
   window.PetaRiauMap = {
     map,
