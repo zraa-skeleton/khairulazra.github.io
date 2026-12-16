@@ -11,7 +11,6 @@
     clickAddFloodEnabled: false,
     hotspot: [],
     banjirSatelit: [],
-    gdacsSatelit: [],
     banjir: [],
     hujan: {},
     dataMeta: {},
@@ -295,7 +294,6 @@
       hasil.push(fitur);
     };
     (state.banjirSatelit || []).forEach(tambah);
-    (state.gdacsSatelit || []).forEach(tambah);
     return hasil;
   }
 
@@ -432,22 +430,6 @@
     }
   }
 
-  async function muatBanjirGDACS() {
-    if (typeof dataApi.fetchBanjirSatelitGDACS !== "function") return;
-    try {
-      const hasil = await dataApi.fetchBanjirSatelitGDACS();
-      if (!hasil) return;
-      state.gdacsSatelit = Array.isArray(hasil.features) ? hasil.features : [];
-      state.dataMeta = {
-        ...(state.dataMeta || {}),
-        gdacs_ok: Boolean(hasil.ok),
-        gdacs_sync: new Date().toISOString()
-      };
-      renderAll();
-      perbaruiStatusSinkron();
-    } catch (_) {}
-  }
-
   function parseWaktuSatelit() {
     const meta = state.dataMeta || {};
     const iso = meta.hotspot_sync || meta.banjir_satelit_sync || "";
@@ -500,8 +482,6 @@
 
     renderAll();
     perbaruiStatusSinkron();
-    // GDACS berjalan di latar belakang agar tidak menahan render awal.
-    muatBanjirGDACS();
   }
 
   function prosesKoordinatPeta(latlng) {

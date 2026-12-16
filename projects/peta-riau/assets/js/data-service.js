@@ -243,85 +243,6 @@
     return null;
   }
 
-  const GDACS_FLOOD_URL =
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=FL";
-  const BBOX_RIAU = { latMin: -1.1, latMax: 2.9, lonMin: 100.0, lonMax: 103.8 };
-
-  function cariWilayahTerdekat(lat, lon) {
-    const entries = Object.entries(cfg.KOORDINAT_RIAU || {}).filter(([k]) => k !== "all");
-    if (entries.length === 0) return "Provinsi Riau";
-    let terbaik = entries[0][0];
-    let jarakMin = Infinity;
-    entries.forEach(([nama, info]) => {
-      const [wLat, wLon] = info.center || [];
-      if (typeof wLat !== "number" || typeof wLon !== "number") return;
-      const d = (lat - wLat) ** 2 + (lon - wLon) ** 2;
-      if (d < jarakMin) {
-        jarakMin = d;
-        terbaik = nama;
-      }
-    });
-    return terbaik;
-  }
-
-  async function fetchBanjirSatelitGDACS() {
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
-    try {
-      const res = await fetch(GDACS_FLOOD_URL, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: controller ? controller.signal : undefined
-      });
-      if (timer) clearTimeout(timer);
-      if (!res.ok) return { features: [], ok: false };
-      const json = await res.json();
-      const features = [];
-      const sudahAda = new Set();
-      const sinkron = formatWaktuWIB(new Date().toISOString());
-
-      (json.features || []).forEach((f) => {
-        const koordinat = f && f.geometry && f.geometry.coordinates;
-        if (!Array.isArray(koordinat) || koordinat.length < 2) return;
-        const [lon, lat] = koordinat.map(Number);
-        if (Number.isNaN(lat) || Number.isNaN(lon)) return;
-        if (
-          lat < BBOX_RIAU.latMin ||
-          lat > BBOX_RIAU.latMax ||
-          lon < BBOX_RIAU.lonMin ||
-          lon > BBOX_RIAU.lonMax
-        ) {
-          return;
-        }
-        const p = f.properties || {};
-        const title = String(p.eventname || p.name || "Peringatan Banjir").trim();
-        const kunci = `${lat.toFixed(3)},${lon.toFixed(3)}`;
-        if (sudahAda.has(kunci)) return;
-        sudahAda.add(kunci);
-
-        const severity = p.severitytext ? `Tingkat: ${p.severitytext}. ` : "";
-        features.push({
-          type: "Feature",
-          properties: {
-            jenis: "banjir_satelit",
-            sumber: "GDACS_BANJIR",
-            judul: `[Satelit/Alert Banjir] ${title}`,
-            wilayah: cariWilayahTerdekat(lat, lon),
-            keterangan: `${severity}Terdeteksi sistem peringatan banjir global/satelit (GDACS). Sinkron: ${sinkron}`,
-            radius_km: 2.5,
-            waktu: formatWaktuWIB(p.fromdate || new Date().toISOString())
-          },
-          geometry: { type: "Point", coordinates: [lon, lat] }
-        });
-      });
-
-      return { features, ok: true };
-    } catch (_) {
-      if (timer) clearTimeout(timer);
-      return { features: [], ok: false };
-    }
-  }
-
   async function fetchDataBencanaGeoJSON() {
     const jalur = ["assets/data/data_bencana.geojson", "data_bencana.geojson"];
     let hotspot = [];
@@ -497,38 +418,70 @@
     }
   }
 
+  const CUACA_CACHE_KEY = "peta_riau_cuaca_v1";
+  const CUACA_TTL_MS = 10 * 60 * 1000;
+
+  function bacaCacheCuaca() {
+    try {
+      const raw = localStorage.getItem(CUACA_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || !parsed.data) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function simpanCacheCuaca(data) {
+    try {
+      localStorage.setItem(CUACA_CACHE_KEY, JSON.stringify({ waktu: Date.now(), data }));
+    } catch (_) {}
+  }
+
   async function fetchCurahHujanRiau() {
     const coordsMap = cfg.KOORDINAT_RIAU || {};
-    const entries = Object.entries(coordsMap).filter(([k]) => k !== "all" && k !== "Provinsi Riau");
-    const hasil = {};
-
-    await Promise.all(
-      entries.map(async ([wilayah, meta]) => {
-        if (!meta || !meta.center) return;
-        const [lat, lon] = meta.center;
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation&timezone=Asia%2FJakarta`;
-          const res = await fetch(url, {
-            cache: "no-store",
-            signal: controller ? controller.signal : undefined
-          });
-          if (timer) clearTimeout(timer);
-          if (!res.ok) return;
-          const json = await res.json();
-          const curr = json.current || {};
-          hasil[wilayah] = {
-            precip: Number(curr.precipitation ?? 0),
-            temp: curr.temperature_2m
-          };
-        } catch (_) {
-          if (timer) clearTimeout(timer);
-        }
-      })
+    const entries = Object.entries(coordsMap).filter(
+      ([k, meta]) => k !== "all" && k !== "Provinsi Riau" && meta && meta.center
     );
+    const cache = bacaCacheCuaca();
+    if (cache && Date.now() - Number(cache.waktu || 0) < CUACA_TTL_MS) {
+      return cache.data;
+    }
+    if (entries.length === 0) return cache ? cache.data : {};
 
-    return hasil;
+    const lats = entries.map(([, meta]) => meta.center[0]).join(",");
+    const lons = entries.map(([, meta]) => meta.center[1]).join(",");
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,precipitation&timezone=Asia%2FJakarta`;
+      const res = await fetch(url, {
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return cache ? cache.data : {};
+      const json = await res.json();
+      const daftar = Array.isArray(json) ? json : [json];
+      const hasil = {};
+      entries.forEach(([wilayah], idx) => {
+        const curr = daftar[idx] && daftar[idx].current;
+        if (!curr) return;
+        hasil[wilayah] = {
+          precip: Number(curr.precipitation ?? 0),
+          temp: curr.temperature_2m
+        };
+      });
+      if (Object.keys(hasil).length > 0) {
+        simpanCacheCuaca(hasil);
+        return hasil;
+      }
+      return cache ? cache.data : {};
+    } catch (_) {
+      if (timer) clearTimeout(timer);
+      return cache ? cache.data : {};
+    }
   }
 
   window.PetaRiauData = {
@@ -539,7 +492,6 @@
     logoutAdmin,
     fetchBatasWilayah,
     fetchDataBencanaGeoJSON,
-    fetchBanjirSatelitGDACS,
     fetchLaporanBanjirSupabase,
     fetchSemuaLaporanAdminSupabase,
     updateStatusLaporanBanjirSupabase,
