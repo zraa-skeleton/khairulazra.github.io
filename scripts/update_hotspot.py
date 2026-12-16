@@ -36,11 +36,106 @@ WILAYAH_RIAU = [
 ]
 
 
+_KANDIDAT_POLIGON = [
+    os.path.join(ROOT_DIR, "projects", "peta-riau", "assets", "data", "riau_kabkota.geojson"),
+    os.path.join(ROOT_DIR, "assets", "data", "riau_kabkota.geojson"),
+]
+_POLIGON_WILAYAH = None
+
+
 def cari_wilayah_terdekat(lat, lon):
     return min(
         WILAYAH_RIAU,
         key=lambda w: (lat - w[1]) ** 2 + (lon - w[2]) ** 2,
     )[0]
+
+
+def _titik_di_segmen(lat, lon, a, b):
+    """True jika titik berada di atas segmen a-b (termasuk ujung)."""
+    x1, y1 = a[0], a[1]
+    x2, y2 = b[0], b[1]
+    lintang = lat
+    bujur = lon
+    silang = (bujur - x1) * (y2 - y1) - (lintang - y1) * (x2 - x1)
+    if abs(silang) > 1e-10:
+        return False
+    return (
+        min(x1, x2) - 1e-10 <= bujur <= max(x1, x2) + 1e-10
+        and min(y1, y2) - 1e-10 <= lintang <= max(y1, y2) + 1e-10
+    )
+
+
+def _titik_dalam_cincin(lat, lon, cincin):
+    """Uji ray casting; titik di tepi cincin dianggap di dalam."""
+    if not cincin or len(cincin) < 3:
+        return False
+    for i in range(len(cincin)):
+        a = cincin[i]
+        b = cincin[(i + 1) % len(cincin)]
+        if _titik_di_segmen(lat, lon, a, b):
+            return True
+    dalam = False
+    for i in range(len(cincin)):
+        a = cincin[i]
+        b = cincin[(i + 1) % len(cincin)]
+        x1, y1 = a[0], a[1]
+        x2, y2 = b[0], b[1]
+        if (y1 > lat) != (y2 > lat):
+            x_potong = (x2 - x1) * (lat - y1) / (y2 - y1) + x1
+            if lon < x_potong:
+                dalam = not dalam
+    return dalam
+
+
+def _titik_dalam_poligon(lat, lon, koordinat):
+    if not koordinat:
+        return False
+    luar = koordinat[0]
+    if not _titik_dalam_cincin(lat, lon, luar):
+        return False
+    for lubang in koordinat[1:]:
+        if _titik_dalam_cincin(lat, lon, lubang):
+            return False
+    return True
+
+
+def titik_dalam_geometri(lat, lon, geometri):
+    if not isinstance(geometri, dict):
+        return False
+    tipe = geometri.get("type")
+    koordinat = geometri.get("coordinates") or []
+    if tipe == "Polygon":
+        return _titik_dalam_poligon(lat, lon, koordinat)
+    if tipe == "MultiPolygon":
+        return any(_titik_dalam_poligon(lat, lon, p) for p in koordinat)
+    return False
+
+
+def muat_poligon_wilayah():
+    """Muat batas kab/kota Riau; hasil di-cache. Kosong jika file tidak ada."""
+    global _POLIGON_WILAYAH
+    if _POLIGON_WILAYAH is not None:
+        return _POLIGON_WILAYAH
+    poligon = []
+    path = next((p for p in _KANDIDAT_POLIGON if os.path.exists(p)), None)
+    if path:
+        data = muat_geojson(path)
+        for fitur in data.get("features", []):
+            props = fitur.get("properties") or {}
+            nama = props.get("wilayah") or props.get("nama_asli")
+            geometri = fitur.get("geometry")
+            if nama and geometri:
+                poligon.append((nama, geometri))
+    _POLIGON_WILAYAH = poligon
+    return poligon
+
+
+def cari_wilayah(lat, lon):
+    """Nama wilayah dari uji poligon; fallback ke titik tengah terdekat."""
+    for nama, geometri in muat_poligon_wilayah():
+        if titik_dalam_geometri(lat, lon, geometri):
+            return nama
+    return cari_wilayah_terdekat(lat, lon)
 
 
 def muat_geojson(path):
@@ -74,7 +169,7 @@ def ambil_csv(url):
         return [line.decode("utf-8") for line in res.readlines()]
 
 
-def parse_hotspot(lines, sumber, waktu_sekarang, sudah_ada):
+def parse_hotspot(lines, sumber, sudah_ada):
     reader = csv.DictReader(lines)
     if not reader.fieldnames or "latitude" not in reader.fieldnames:
         return None
@@ -94,7 +189,7 @@ def parse_hotspot(lines, sumber, waktu_sekarang, sudah_ada):
 
         conf = row.get("confidence", "nominal")
         bright = row.get("bright_ti4") or row.get("brightness") or "-"
-        wilayah = cari_wilayah_terdekat(lat, lon)
+        wilayah = cari_wilayah(lat, lon)
         fitur.append({
             "type": "Feature",
             "properties": {
@@ -106,7 +201,7 @@ def parse_hotspot(lines, sumber, waktu_sekarang, sudah_ada):
                     f"Suhu kecerahan: {bright} K. Radius pantau 1.5 km."
                 ),
                 "radius_km": 1.5,
-                "waktu": f"{acq_date} (Sinkron: {waktu_sekarang})",
+                "waktu": acq_date,
             },
             "geometry": {
                 "type": "Point",
@@ -116,7 +211,7 @@ def parse_hotspot(lines, sumber, waktu_sekarang, sudah_ada):
     return fitur
 
 
-def tarik_hotspot_nasa(waktu_sekarang):
+def tarik_hotspot_nasa():
     """Kembalikan (daftar_fitur, berhasil). Saat gagal, pemanggil mempertahankan data lama."""
     if not API_KEY:
         print("Info: NASA_FIRMS_KEY belum diatur, melewati penarikan hotspot.")
@@ -136,7 +231,7 @@ def tarik_hotspot_nasa(waktu_sekarang):
             )
             try:
                 lines = ambil_csv(url)
-                parsed = parse_hotspot(lines, sumber, waktu_sekarang, sudah_ada)
+                parsed = parse_hotspot(lines, sumber, sudah_ada)
             except Exception as e:
                 print(f"Gagal menarik {sumber} ({hari} hari): {e}")
                 continue
@@ -157,6 +252,19 @@ def tarik_hotspot_nasa(waktu_sekarang):
     return fitur_hotspot, True
 
 
+def urutkan_fitur(fitur):
+    """Urutkan fitur agar urutan stabil dan file tidak berubah tanpa alasan."""
+    return sorted(
+        fitur,
+        key=lambda f: (
+            f.get("geometry", {}).get("coordinates", [0, 0])[1],
+            f.get("geometry", {}).get("coordinates", [0, 0])[0],
+            f.get("properties", {}).get("waktu", ""),
+            f.get("properties", {}).get("judul", ""),
+        ),
+    )
+
+
 def main():
     wib = timezone(timedelta(hours=7))
     sekarang = datetime.now(wib)
@@ -175,23 +283,32 @@ def main():
         if ft.get("properties", {}).get("jenis") == "kebakaran"
     ]
 
-    fitur_hotspot, berhasil = tarik_hotspot_nasa(waktu_sekarang)
+    fitur_hotspot, berhasil = tarik_hotspot_nasa()
+    data_baru = False
     # Jangan pernah menimpa data lama dengan daftar kosong saat API berhasil
     # tetapi mengembalikan 0 baris (misalnya jeda data satelit).
     if not berhasil:
         fitur_hotspot = fitur_hotspot_lama
         print(f"Info: mempertahankan {len(fitur_hotspot)} hotspot dari data sebelumnya.")
-    elif not fitur_hotspot and fitur_hotspot_lama:
-        fitur_hotspot = fitur_hotspot_lama
-        print(
-            f"Info: NASA mengembalikan 0 hotspot; mempertahankan "
-            f"{len(fitur_hotspot)} hotspot sebelumnya."
-        )
+    elif not fitur_hotspot:
+        if fitur_hotspot_lama:
+            fitur_hotspot = fitur_hotspot_lama
+            print(
+                f"Info: NASA mengembalikan 0 hotspot; mempertahankan "
+                f"{len(fitur_hotspot)} hotspot sebelumnya."
+            )
+        else:
+            print("Info: NASA mengembalikan 0 hotspot dan belum ada data sebelumnya.")
+    else:
+        fitur_hotspot = urutkan_fitur(fitur_hotspot)
+        data_baru = fitur_hotspot != fitur_hotspot_lama
+        if not data_baru:
+            print("Info: data hotspot tidak berubah.")
 
     meta = {
         **meta_lama,
-        "hotspot_sync": waktu_iso if berhasil else meta_lama.get("hotspot_sync", ""),
-        "hotspot_sync_wib": waktu_sekarang if berhasil else meta_lama.get("hotspot_sync_wib", ""),
+        "hotspot_sync": waktu_iso if data_baru else meta_lama.get("hotspot_sync", ""),
+        "hotspot_sync_wib": waktu_sekarang if data_baru else meta_lama.get("hotspot_sync_wib", ""),
         "hotspot_count": len(fitur_hotspot),
         "banjir_satelit_count": len(fitur_banjir_sat),
         "sumber": "NASA FIRMS",

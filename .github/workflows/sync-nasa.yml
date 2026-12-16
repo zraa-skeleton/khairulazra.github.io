@@ -45,6 +45,22 @@ jobs:
             echo "Tidak ada perubahan data."
             exit 0
           fi
+          # Jangan commit bila hanya stempel waktu sinkron yang berubah.
+          if ! python3 - <<'PY'
+          import json, subprocess, sys
+          path = "projects/peta-riau/assets/data/data_bencana.geojson"
+          try:
+              old = json.loads(subprocess.check_output(["git", "show", f"HEAD:{path}"]))
+          except Exception:
+              sys.exit(0)
+          new = json.load(open(path, encoding="utf-8"))
+          sys.exit(0 if old.get("features") != new.get("features") else 1)
+          PY
+          then
+            echo "Hanya stempel waktu yang berubah. Perubahan dibatalkan."
+            git restore --source=HEAD --staged --worktree projects/peta-riau/assets/data/data_bencana.geojson
+            exit 0
+          fi
           git commit -m "Auto-update hotspot & data banjir satelit"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && break

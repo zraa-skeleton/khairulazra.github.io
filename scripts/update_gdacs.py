@@ -1,16 +1,18 @@
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 from update_hotspot import (
     FILE_OUT,
-    cari_wilayah_terdekat,
+    cari_wilayah,
     muat_geojson,
     simpan_geojson,
 )
 
 URL_GDACS = "https://www.gdacs.org/xml/rss.xml"
 NS_GEO = "{http://www.w3.org/2003/01/geo/wgs84_pos#}"
+NS_GDACS = "{http://www.gdacs.org}"
 # Bounding box Provinsi Riau (lat_min, lat_max, lon_min, lon_max)
 LAT_MIN, LAT_MAX = -1.1, 2.9
 LON_MIN, LON_MAX = 100.0, 103.8
@@ -31,7 +33,24 @@ def ambil_koordinat(item):
         return None
 
 
-def tarik_banjir_gdacs(waktu):
+def format_waktu_item(item):
+    """Ambil waktu publikasi kejadian dari RSS, bukan waktu sinkron."""
+    for tag in ("pubDate", NS_GDACS + "fromdate"):
+        raw = (item.findtext(tag) or "").strip()
+        if not raw:
+            continue
+        try:
+            dt = parsedate_to_datetime(raw)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            wib = dt.astimezone(timezone(timedelta(hours=7)))
+            return wib.strftime("%Y-%m-%d %H:%M WIB")
+        except (TypeError, ValueError):
+            return raw
+    return "-"
+
+
+def tarik_banjir_gdacs():
     try:
         req = urllib.request.Request(
             URL_GDACS, headers={"User-Agent": "peta-riau-monitor/1.0"}
@@ -63,7 +82,7 @@ def tarik_banjir_gdacs(waktu):
             continue
         sudah_ada.add(kunci)
 
-        wilayah = cari_wilayah_terdekat(lat, lon)
+        wilayah = cari_wilayah(lat, lon)
         fitur.append({
             "type": "Feature",
             "properties": {
@@ -71,18 +90,22 @@ def tarik_banjir_gdacs(waktu):
                 "sumber": "GDACS_BANJIR",
                 "judul": f"[Satelit/Alert Banjir] {title}",
                 "wilayah": wilayah,
-                "keterangan": (
-                    "Terdeteksi sistem peringatan banjir global/satelit (GDACS). "
-                    f"Sinkron: {waktu}"
-                ),
+                "keterangan": "Terdeteksi sistem peringatan banjir global/satelit (GDACS).",
                 "radius_km": 2.5,
-                "waktu": waktu,
+                "waktu": format_waktu_item(item),
             },
             "geometry": {
                 "type": "Point",
                 "coordinates": [lon, lat],
             },
         })
+    fitur.sort(
+        key=lambda f: (
+            f["properties"]["judul"],
+            f["geometry"]["coordinates"][1],
+            f["geometry"]["coordinates"][0],
+        )
+    )
     return fitur, True
 
 
@@ -104,15 +127,29 @@ def main():
         if ft.get("properties", {}).get("jenis") == "banjir_satelit"
     ]
 
-    fitur_banjir, berhasil = tarik_banjir_gdacs(waktu)
+    fitur_banjir, berhasil = tarik_banjir_gdacs()
+    data_baru = False
     if not berhasil:
         fitur_banjir = fitur_banjir_lama
         print(f"Info: mempertahankan {len(fitur_banjir)} alert banjir dari data sebelumnya.")
+    elif not fitur_banjir:
+        if fitur_banjir_lama:
+            fitur_banjir = fitur_banjir_lama
+            print(
+                f"Info: GDACS tidak melaporkan banjir di Riau; mempertahankan "
+                f"{len(fitur_banjir)} alert sebelumnya."
+            )
+        else:
+            print("Info: GDACS tidak melaporkan banjir di Riau dan belum ada alert sebelumnya.")
+    else:
+        data_baru = fitur_banjir != fitur_banjir_lama
+        if not data_baru:
+            print("Info: data alert banjir tidak berubah.")
 
     meta = {
         **meta_lama,
-        "banjir_satelit_sync": waktu_iso if berhasil else meta_lama.get("banjir_satelit_sync", ""),
-        "banjir_satelit_sync_wib": waktu if berhasil else meta_lama.get("banjir_satelit_sync_wib", ""),
+        "banjir_satelit_sync": waktu_iso if data_baru else meta_lama.get("banjir_satelit_sync", ""),
+        "banjir_satelit_sync_wib": waktu if data_baru else meta_lama.get("banjir_satelit_sync_wib", ""),
         "hotspot_count": len(fitur_kebakaran),
         "banjir_satelit_count": len(fitur_banjir),
     }
