@@ -175,8 +175,8 @@
 
   <script>
     // Gist publik yang ditulis oleh scripts/start-public.ps1 saat tunnel menyala.
-    // Raw dipakai lebih dulu (tanpa rate limit); API GitHub jadi fallback yang
-    // tahan terhadap perubahan username akun.
+    // API GitHub dipakai lebih dulu (selalu segar); raw jadi fallback saat
+    // rate limit. Keduanya tidak bergantung pada username akun.
     const GIST_ID = '2c1f9c15f52b71a07915311285a0c8fb';
     const GIST_RAW = 'https://gist.githubusercontent.com/zraa-skeleton/' + GIST_ID + '/raw/tunnel.json';
     const GIST_API = 'https://api.github.com/gists/' + GIST_ID;
@@ -239,20 +239,22 @@
       }
       let url = '';
       try {
+        // API GitHub selalu segar dan tidak bergantung pada username akun.
+        const res = await fetch(GIST_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+        if (res.ok) {
+          const data = await res.json();
+          const content = data.files && data.files['tunnel.json'] && data.files['tunnel.json'].content;
+          const parsed = content ? JSON.parse(content) : {};
+          url = typeof parsed.url === 'string' ? parsed.url.trim() : '';
+        }
+      } catch (_) { }
+      if (!url) {
+        // Fallback: raw Gist (tanpa rate limit, tetapi bisa ter-cache).
         const res = await fetch(GIST_RAW + '?t=' + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           url = typeof data.url === 'string' ? data.url.trim() : '';
         }
-      } catch (_) { }
-      if (!url) {
-        // Fallback: API GitHub, tidak bergantung pada username akun.
-        const res = await fetch(GIST_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const content = data.files && data.files['tunnel.json'] && data.files['tunnel.json'].content;
-        const parsed = content ? JSON.parse(content) : {};
-        url = typeof parsed.url === 'string' ? parsed.url.trim() : '';
       }
       cacheTunnelUrl(url);
       return url;
