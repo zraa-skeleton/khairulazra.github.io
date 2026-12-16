@@ -174,8 +174,14 @@
   </main>
 
   <script>
-    // URL Gist publik yang ditulis oleh scripts/start-public.ps1 saat tunnel menyala.
-    const GIST_RAW = 'https://gist.githubusercontent.com/zraa-skeleton/2c1f9c15f52b71a07915311285a0c8fb/raw/tunnel.json';
+    // Gist publik yang ditulis oleh scripts/start-public.ps1 saat tunnel menyala.
+    // Raw dipakai lebih dulu (tanpa rate limit); API GitHub jadi fallback yang
+    // tahan terhadap perubahan username akun.
+    const GIST_ID = '2c1f9c15f52b71a07915311285a0c8fb';
+    const GIST_RAW = 'https://gist.githubusercontent.com/zraa-skeleton/' + GIST_ID + '/raw/tunnel.json';
+    const GIST_API = 'https://api.github.com/gists/' + GIST_ID;
+    const URL_CACHE_KEY = 'topogen-tunnel-url';
+    const URL_CACHE_MS = 120000;
     const RETRY_MS = 30000;
     const HEALTH_TIMEOUT_MS = 8000;
 
@@ -214,11 +220,42 @@
       }
     }
 
-    async function readTunnelUrl() {
-      const res = await fetch(GIST_RAW + '?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      return typeof data.url === 'string' ? data.url.trim() : '';
+    function cachedTunnelUrl() {
+      try {
+        const c = JSON.parse(sessionStorage.getItem(URL_CACHE_KEY) || 'null');
+        if (c && typeof c.url === 'string' && Date.now() - c.t < URL_CACHE_MS) return c.url;
+      } catch (_) { }
+      return null;
+    }
+
+    function cacheTunnelUrl(url) {
+      try { sessionStorage.setItem(URL_CACHE_KEY, JSON.stringify({ url: url, t: Date.now() })); } catch (_) { }
+    }
+
+    async function readTunnelUrl(force) {
+      if (!force) {
+        const cached = cachedTunnelUrl();
+        if (cached !== null) return cached;
+      }
+      let url = '';
+      try {
+        const res = await fetch(GIST_RAW + '?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          url = typeof data.url === 'string' ? data.url.trim() : '';
+        }
+      } catch (_) { }
+      if (!url) {
+        // Fallback: API GitHub, tidak bergantung pada username akun.
+        const res = await fetch(GIST_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const content = data.files && data.files['tunnel.json'] && data.files['tunnel.json'].content;
+        const parsed = content ? JSON.parse(content) : {};
+        url = typeof parsed.url === 'string' ? parsed.url.trim() : '';
+      }
+      cacheTunnelUrl(url);
+      return url;
     }
 
     async function isAlive(url) {
@@ -236,11 +273,11 @@
       }
     }
 
-    async function refresh() {
+    async function refresh(force) {
       clearTimeout(retryTimer);
       render('checking');
       try {
-        const url = await readTunnelUrl();
+        const url = await readTunnelUrl(Boolean(force));
         if (!url) {
           render('offline', 'tanpa-url');
         } else {
@@ -254,7 +291,7 @@
       }
     }
 
-    els.retry.addEventListener('click', refresh);
+    els.retry.addEventListener('click', function () { refresh(true); });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) refresh();
     });
