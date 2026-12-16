@@ -9,7 +9,7 @@
         "wilayah": "Kab. Rokan Hilir",
         "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 297.32 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -27,7 +27,7 @@
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 308.84 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -45,7 +45,7 @@
         "wilayah": "Kab. Indragiri Hilir",
         "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.77 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -63,7 +63,7 @@
         "wilayah": "Kota Dumai",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 328.13 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -81,7 +81,7 @@
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 323.11 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -99,7 +99,7 @@
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 321.84 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -117,7 +117,7 @@
         "wilayah": "Kota Dumai",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.33 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-14 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -135,7 +135,7 @@
         "wilayah": "Kab. Indragiri Hilir",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.94 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -153,7 +153,7 @@
         "wilayah": "Kota Pekanbaru",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 301.99 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -171,7 +171,7 @@
         "wilayah": "Kota Dumai",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 300.79 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-15 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -189,7 +189,7 @@
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.6 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-16 (Sinkron: 2026-12-17 04:00 WIB)"
+        "waktu": "2026-12-16 (Sinkron: 2026-12-17 04:10 WIB)"
       },
       "geometry": {
         "type": "Point",
@@ -201,12 +201,12 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-17T04:00:09+07:00",
-    "hotspot_sync_wib": "2026-12-17 04:00 WIB",
+    "hotspot_sync": "2026-12-17T04:10:07+07:00",
+    "hotspot_sync_wib": "2026-12-17 04:10 WIB",
     "hotspot_count": 11,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
-    "banjir_satelit_sync": "2026-12-17T04:00:10+07:00",
-    "banjir_satelit_sync_wib": "2026-12-17 04:00 WIB"
+    "banjir_satelit_sync": "2026-12-17T04:10:08+07:00",
+    "banjir_satelit_sync_wib": "2026-12-17 04:10 WIB"
   }
 }
