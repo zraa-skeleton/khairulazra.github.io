@@ -271,6 +271,19 @@
 
   window.muatAntreanAdmin = muatAntreanAdmin;
 
+  function tanggalDariWaktu(waktu) {
+    const cocok = String(waktu || "").match(/(\d{4}-\d{2}-\d{2})/);
+    return cocok ? cocok[1] : "";
+  }
+
+  function saringHotspotMenurutTanggal(daftar, tanggal) {
+    if (!tanggal) return daftar || [];
+    return (daftar || []).filter((fitur) => {
+      const p = (fitur && fitur.properties) || {};
+      return tanggalDariWaktu(p.waktu) === tanggal;
+    });
+  }
+
   function gabungBanjirSatelit() {
     const hasil = [];
     const kunciAda = new Set();
@@ -296,8 +309,11 @@
     const session = dataApi.getAdminSession();
     const isAdmin = Boolean(session.token);
 
+    const tanggalAktif = state.tanggal || getTodayWIB();
+    const hotspotTampil = saringHotspotMenurutTanggal(state.hotspot, tanggalAktif);
+
     const ringkasan = mapApi.renderKejadian({
-      fiturHotspot: state.hotspot,
+      fiturHotspot: hotspotTampil,
       fiturBanjir: state.banjir,
       fiturBanjirSatelit: gabungBanjirSatelit(),
       wilayahTerpilih: state.wilayah,
