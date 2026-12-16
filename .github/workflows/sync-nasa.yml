@@ -64,3 +64,76 @@ jobs:
           else
             echo "Supabase secrets belum diatur, lewati keep-alive."
           fi
+
+      - name: Sinkronkan token GitHub baru (Secrets) ke Supabase Vault
+        env:
+          SYNC_GITHUB_PAT: ${{ secrets.SYNC_GITHUB_PAT }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: vwuofdphlgyjbscrwtrl
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, sys, urllib.error, urllib.request
+
+          pat = (os.environ.get("SYNC_GITHUB_PAT") or "").strip()
+          if not pat:
+              print("Secret SYNC_GITHUB_PAT belum diisi. Lewati sinkronisasi token.")
+              sys.exit(0)
+          if not re.fullmatch(r"ghp_[A-Za-z0-9]{36}", pat):
+              print("GAGAL: SYNC_GITHUB_PAT harus 40 karakter (ghp_ + 36 huruf/angka). Vault tidak diubah.")
+              sys.exit(1)
+
+          access = (os.environ.get("SUPABASE_ACCESS_TOKEN") or "").strip()
+          ref = (os.environ.get("SUPABASE_PROJECT_REF") or "").strip()
+          if not access or not ref:
+              print("GAGAL: SUPABASE_ACCESS_TOKEN atau SUPABASE_PROJECT_REF belum diisi.")
+              sys.exit(1)
+
+          def supa(query):
+              req = urllib.request.Request(
+                  f"https://api.supabase.com/v1/projects/{ref}/database/query",
+                  data=json.dumps({"query": query}).encode(),
+                  headers={"Authorization": f"Bearer {access}", "Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(req, timeout=30) as res:
+                  return json.loads(res.read().decode())
+
+          new_md5 = hashlib.md5(pat.encode()).hexdigest()
+          rows = supa("select md5(decrypted_secret) as hash from vault.decrypted_secrets where name = 'github_pat';")
+          current_md5 = rows[0]["hash"] if rows else None
+          if current_md5 == new_md5:
+              print("Token di Supabase Vault sudah sama dengan SYNC_GITHUB_PAT. Tidak ada perubahan.")
+              sys.exit(0)
+
+          hdrs = {
+              "Authorization": f"Bearer {pat}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "peta-riau-token-sync",
+          }
+          try:
+              req = urllib.request.Request("https://api.github.com/user", headers=hdrs)
+              with urllib.request.urlopen(req, timeout=20) as res:
+                  user = json.loads(res.read().decode())
+              print("Token baru valid untuk akun:", user.get("login"))
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/zraa-skeleton/khairulazra.github.io/actions/workflows/sync-nasa.yml/dispatches",
+                  data=json.dumps({"ref": "main"}).encode(),
+                  headers={**hdrs, "Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=30) as res:
+                  if res.status != 204:
+                      print(f"GAGAL: uji dispatch mengembalikan HTTP {res.status}. Vault tidak diubah.")
+                      sys.exit(1)
+          except urllib.error.HTTPError as exc:
+              print(f"GAGAL: token ditolak GitHub (HTTP {exc.code}). Vault tidak diubah.")
+              sys.exit(1)
+
+          sql = "select vault.update_secret(s.id, $tok$" + pat + "$tok$) from vault.secrets s where s.name = 'github_pat';"
+          supa(sql)
+          rows = supa("select length(decrypted_secret) as n, md5(decrypted_secret) as hash, decrypted_secret ~ '^ghp_[A-Za-z0-9]{36}$' as ok from vault.decrypted_secrets where name = 'github_pat';")
+          if not rows or not rows[0]["ok"] or rows[0]["hash"] != new_md5:
+              print("GAGAL: verifikasi secret Supabase Vault setelah update tidak cocok.")
+              sys.exit(1)
+          print("Berhasil: token di Supabase Vault sudah diperbarui. Cron berikutnya memakai token baru.")
+          PY
