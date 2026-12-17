@@ -5,47 +5,11 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Indragiri Hilir)",
-        "wilayah": "Kab. Indragiri Hilir",
-        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.77 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 10:20 WIB)"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          103.35976,
-          -1.02191
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Bengkalis)",
-        "wilayah": "Kab. Bengkalis",
-        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 303.36 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-16 (Sinkron: 2026-12-17 10:20 WIB)"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          102.39332,
-          2.73986
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Indragiri Hilir)",
         "wilayah": "Kab. Indragiri Hilir",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.94 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 10:20 WIB)"
+        "waktu": "2026-12-15"
       },
       "geometry": {
         "type": "Point",
@@ -59,11 +23,29 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Pekanbaru)",
-        "wilayah": "Kota Pekanbaru",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Indragiri Hilir)",
+        "wilayah": "Kab. Indragiri Hilir",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.77 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-15"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.35976,
+          -1.02191
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Siak)",
+        "wilayah": "Kab. Siak",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 301.99 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 10:20 WIB)"
+        "waktu": "2026-12-15"
       },
       "geometry": {
         "type": "Point",
@@ -77,11 +59,11 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kota Dumai)",
-        "wilayah": "Kota Dumai",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 300.79 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-15 (Sinkron: 2026-12-17 10:20 WIB)"
+        "waktu": "2026-12-15"
       },
       "geometry": {
         "type": "Point",
@@ -99,7 +81,7 @@
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.6 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
-        "waktu": "2026-12-16 (Sinkron: 2026-12-17 10:20 WIB)"
+        "waktu": "2026-12-16"
       },
       "geometry": {
         "type": "Point",
@@ -108,11 +90,29 @@
           2.73889
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 303.36 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-16"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.39332,
+          2.73986
+        ]
+      }
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-17T10:20:15+07:00",
-    "hotspot_sync_wib": "2026-12-17 10:20 WIB",
+    "hotspot_sync": "2026-12-17T10:30:07+07:00",
+    "hotspot_sync_wib": "2026-12-17 10:30 WIB",
     "hotspot_count": 6,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
