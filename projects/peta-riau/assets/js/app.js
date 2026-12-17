@@ -649,8 +649,24 @@
     const lon = Number(lonRaw);
     const radius_km = Number(radiusRaw) > 0 ? Number(radiusRaw) : 0.8;
 
-    if (!judul || Number.isNaN(lat) || Number.isNaN(lon)) {
-      showToast("Pastikan judul dan koordinat latitude/longitude valid.", "error");
+    if (!judul || judul.length < 3) {
+      showToast("Judul laporan minimal 3 karakter.", "error");
+      return;
+    }
+    if (Number.isNaN(lat) || Number.isNaN(lon)) {
+      showToast("Koordinat latitude/longitude tidak valid.", "error");
+      return;
+    }
+    if (lat < -2 || lat > 3 || lon < 99 || lon > 105) {
+      showToast("Koordinat berada di luar wilayah Riau.", "error");
+      return;
+    }
+    if (radius_km < 0.1 || radius_km > 5) {
+      showToast("Radius terdampak harus antara 0,1 dan 5 km.", "error");
+      return;
+    }
+    if (keterangan.length > 500) {
+      showToast("Keterangan maksimal 500 karakter.", "error");
       return;
     }
 
@@ -887,6 +903,33 @@
       });
 
       y += 20;
+
+      // Legenda warna pada laporan PDF
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8.5);
+      pdf.setTextColor(15, 23, 42);
+      pdf.text("Legenda:", marginX, y);
+      const legendaItems = [
+        { warna: [239, 68, 68], teks: "Hotspot Satelit" },
+        { warna: [59, 130, 246], teks: "Laporan Banjir" },
+        { warna: [6, 182, 212], teks: "Banjir Satelit / Alert" },
+        { warna: [14, 165, 233], teks: "Curah Hujan" }
+      ];
+      let lx = marginX + 18;
+      legendaItems.forEach((item) => {
+        pdf.setFillColor(item.warna[0], item.warna[1], item.warna[2]);
+        pdf.circle(lx + 1.8, y - 1.2, 1.8, "F");
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.setTextColor(51, 65, 85);
+        pdf.text(item.teks, lx + 5, y);
+        lx += pdf.getTextWidth(item.teks) + 12;
+        if (lx > pageWidth - marginX) {
+          lx = marginX + 18;
+          y += 5;
+        }
+      });
+      y += 6;
 
       const narasiKejadian =
         barisKejadian.length > 0

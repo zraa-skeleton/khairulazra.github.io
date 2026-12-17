@@ -1,2 +1,8 @@
 # Screenshots taken for visual verification — not site assets
 /shots/
+
+# Python bytecode / cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
