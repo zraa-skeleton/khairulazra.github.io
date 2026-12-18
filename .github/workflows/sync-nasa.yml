@@ -17,6 +17,7 @@ concurrency:
 jobs:
   update-hotspot:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Ambil kode repositori
         uses: actions/checkout@v4
@@ -29,12 +30,29 @@ jobs:
           python-version: '3.11'
 
       - name: Jalankan skrip penarik data NASA FIRMS
+        id: nasa
+        continue-on-error: true
         env:
           NASA_FIRMS_KEY: ${{ secrets.NASA_FIRMS_KEY }}
         run: python scripts/update_hotspot.py
 
       - name: Tarik data kejadian/peringatan banjir (GDACS) ke GeoJSON
+        id: gdacs
+        continue-on-error: true
         run: python scripts/update_gdacs.py
+
+      - name: Verifikasi hasil sinkronisasi
+        if: always()
+        env:
+          OUTCOME_NASA: ${{ steps.nasa.outcome }}
+          OUTCOME_GDACS: ${{ steps.gdacs.outcome }}
+        run: |
+          echo "Hasil NASA FIRMS : $OUTCOME_NASA"
+          echo "Hasil GDACS      : $OUTCOME_GDACS"
+          if [ "$OUTCOME_NASA" != "success" ] && [ "$OUTCOME_GDACS" != "success" ]; then
+            echo "GAGAL: skrip hotspot NASA dan skrip banjir GDACS sama-sama gagal."
+            exit 1
+          fi
 
       - name: Simpan pembaruan GeoJSON ke repositori
         run: |
@@ -62,10 +80,17 @@ jobs:
             exit 0
           fi
           git commit -m "Auto-update hotspot & data banjir satelit"
-          for i in 1 2 3; do
-            git pull --rebase origin main && git push origin HEAD:main && break
-            sleep 5
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "Push berhasil pada percobaan $i."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            echo "Push gagal pada percobaan $i. Coba lagi..."
+            sleep $((i * 5))
           done
+          echo "GAGAL: push gagal setelah 5 percobaan."
+          exit 1
 
       - name: Keep-alive database Supabase (24/7)
         env:

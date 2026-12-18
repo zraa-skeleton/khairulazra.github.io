@@ -1,10 +1,11 @@
-import urllib.request
+import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 from update_hotspot import (
     FILE_OUT,
+    ambil_url,
     cari_wilayah,
     muat_geojson,
     simpan_geojson,
@@ -18,8 +19,34 @@ LAT_MIN, LAT_MAX = -1.1, 2.9
 LON_MIN, LON_MAX = 100.0, 103.8
 
 
+TINGKAT_ALERT = {"green": "ringan", "orange": "sedang", "red": "berat"}
+URUTAN_TINGKAT = {"ringan": 1, "sedang": 2, "berat": 3}
+
+
 def dalam_bbox_riau(lat, lon):
     return LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX
+
+
+def ambil_alert_level(item):
+    """Level alert GDACS: Green, Orange, Red, atau string kosong."""
+    raw = (item.findtext(NS_GDACS + "alertlevel") or "").strip().lower()
+    if raw in TINGKAT_ALERT:
+        return raw.capitalize()
+    return ""
+
+
+def klasifikasi_banjir_gdacs(alert_level, item):
+    """Tingkat keparahan: ringan, sedang, atau berat."""
+    tingkat = TINGKAT_ALERT.get((alert_level or "").lower(), "ringan")
+    pop = (item.findtext(NS_GDACS + "population") or "").lower()
+    cocok = re.search(r"(\d[\d,]*)\s+(?:people\s+)?(?:displaced|evacuated|affected)", pop)
+    if cocok:
+        jumlah = int(cocok.group(1).replace(",", ""))
+        if jumlah >= 1000:
+            tingkat = "berat"
+        elif jumlah >= 100 and URUTAN_TINGKAT[tingkat] < 2:
+            tingkat = "sedang"
+    return tingkat
 
 
 def ambil_koordinat(item):
@@ -52,11 +79,7 @@ def format_waktu_item(item):
 
 def tarik_banjir_gdacs():
     try:
-        req = urllib.request.Request(
-            URL_GDACS, headers={"User-Agent": "peta-riau-monitor/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=25) as res:
-            root = ET.fromstring(res.read())
+        root = ET.fromstring(ambil_url(URL_GDACS, timeout=25))
     except Exception as e:
         print(f"Gagal menarik RSS GDACS: {e}")
         return [], False
@@ -83,14 +106,21 @@ def tarik_banjir_gdacs():
         sudah_ada.add(kunci)
 
         wilayah = cari_wilayah(lat, lon)
+        alert_level = ambil_alert_level(item)
+        tingkat = klasifikasi_banjir_gdacs(alert_level, item)
         fitur.append({
             "type": "Feature",
             "properties": {
                 "jenis": "banjir_satelit",
                 "sumber": "GDACS_BANJIR",
+                "alert_level": alert_level,
+                "tingkat": tingkat,
                 "judul": f"[Satelit/Alert Banjir] {title}",
                 "wilayah": wilayah,
-                "keterangan": "Terdeteksi sistem peringatan banjir global/satelit (GDACS).",
+                "keterangan": (
+                    "Terdeteksi sistem peringatan banjir global/satelit (GDACS). "
+                    f"Level alert: {alert_level or '-'}, tingkat keparahan: {tingkat}."
+                ),
                 "radius_km": 2.5,
                 "waktu": format_waktu_item(item),
             },

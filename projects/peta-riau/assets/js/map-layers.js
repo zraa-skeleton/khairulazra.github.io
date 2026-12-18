@@ -275,7 +275,24 @@
     });
   }
 
+  const WARNA_TINGKAT = { ringan: "#38bdf8", sedang: "#f59e0b", berat: "#dc2626" };
+  const LABEL_TINGKAT = { ringan: "Ringan", sedang: "Sedang", berat: "Berat" };
+
+  function tingkatDariProps(p) {
+    if (!p || (p.jenis !== "banjir" && p.jenis !== "banjir_satelit")) return "";
+    const ada = String(p.tingkat || "").toLowerCase();
+    if (LABEL_TINGKAT[ada]) return ada;
+    if (window.PetaRiauData && typeof window.PetaRiauData.klasifikasiKeparahanBanjir === "function") {
+      return window.PetaRiauData.klasifikasiKeparahanBanjir(p);
+    }
+    return "ringan";
+  }
+
   function buatKontenPopup(p, warna, isAdmin) {
+    const tingkat = tingkatDariProps(p);
+    const badgeTingkat = tingkat
+      ? `<span style="display:inline-block;margin:2px 0 4px;padding:1px 6px;border-radius:999px;font-size:0.68rem;font-weight:700;color:#fff;background:${WARNA_TINGKAT[tingkat] || "#3b82f6"};">Keparahan: ${LABEL_TINGKAT[tingkat] || tingkat}</span><br/>`
+      : "";
     const idLaporan = Number(p.id);
     const idValid = isAdmin && p.jenis === "banjir" && Number.isInteger(idLaporan) && idLaporan > 0;
     const judulAman = escapeHtml(p.judul || "Kejadian");
@@ -289,6 +306,7 @@
 
     return `<div style="color:#0f172a;min-width:190px;">
       <strong style="color:${warna};">${judulAman}</strong><br/>
+      ${badgeTingkat}
       <small>Wilayah: <b>${wilayahAman}</b></small>
       <p style="margin:5px 0;font-size:0.82rem;">${keteranganAman}</p>
       <small style="color:#64748b;">${waktuAman}</small>
@@ -357,7 +375,8 @@
       const p = fitur.properties || {};
       if (!cocokWilayah(p, lat, lng, wilayahTerpilih)) return;
 
-      const warna = "#06b6d4";
+      const tingkat = tingkatDariProps(p);
+      const warna = WARNA_TINGKAT[tingkat] || "#06b6d4";
       const popup = buatKontenPopup(p, warna, false);
       const key = `sat-${idx}`;
 
@@ -382,7 +401,7 @@
       marker.on("click", (e) => tanganiKlikLayerSaatModeAktif(marker, e));
 
       markerRegistry[key] = { lat, lng, marker };
-      satelitList.push({ key, type: "sat", props: p });
+      satelitList.push({ key, type: "sat", props: { ...p, tingkat } });
     });
 
     fiturBanjir.forEach((fitur, idx) => {
@@ -393,7 +412,8 @@
       if (!cocokWilayah(p, lat, lng, wilayahTerpilih)) return;
 
       banjirCount++;
-      const warna = "#3b82f6";
+      const tingkat = tingkatDariProps(p);
+      const warna = WARNA_TINGKAT[tingkat] || "#3b82f6";
       const popup = buatKontenPopup(p, warna, isAdmin);
       const key = `flood-${p.id ?? idx}`;
 
@@ -418,7 +438,7 @@
       marker.on("click", (e) => tanganiKlikLayerSaatModeAktif(marker, e));
 
       markerRegistry[key] = { lat, lng, marker };
-      banjirList.push({ key, type: "flood", props: p });
+      banjirList.push({ key, type: "flood", props: { ...p, tingkat } });
     });
 
     return {

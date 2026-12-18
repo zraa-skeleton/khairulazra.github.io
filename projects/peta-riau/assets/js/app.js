@@ -35,6 +35,19 @@
     return formatter.format(now);
   }
 
+  const WARNA_TINGKAT = { ringan: "#38bdf8", sedang: "#f59e0b", berat: "#dc2626" };
+  const LABEL_TINGKAT = { ringan: "Ringan", sedang: "Sedang", berat: "Berat" };
+
+  function tingkatKejadian(props) {
+    const p = props || {};
+    const ada = String(p.tingkat || "").toLowerCase();
+    if (LABEL_TINGKAT[ada]) return ada;
+    if (typeof dataApi.klasifikasiKeparahanBanjir === "function") {
+      return dataApi.klasifikasiKeparahanBanjir(p);
+    }
+    return "ringan";
+  }
+
   function formatJudulKejadian(teks) {
     const bersih = String(teks || "Kejadian").trim().replace(/\s+/g, " ");
     if (!bersih) return "Kejadian";
@@ -371,6 +384,14 @@
 
       infoDiv.appendChild(tag);
       infoDiv.appendChild(strong);
+      const tingkat = item.type === "flood" || item.type === "sat" ? tingkatKejadian(item.props) : "";
+      if (tingkat) {
+        const badge = document.createElement("span");
+        badge.className = "tag-tingkat";
+        badge.style.cssText = `display:inline-block;margin:2px 0;padding:1px 6px;border-radius:999px;font-size:0.66rem;font-weight:700;color:#fff;background:${WARNA_TINGKAT[tingkat] || "#3b82f6"};`;
+        badge.textContent = `Keparahan: ${LABEL_TINGKAT[tingkat] || tingkat}`;
+        infoDiv.appendChild(badge);
+      }
       infoDiv.appendChild(meta);
       div.appendChild(infoDiv);
 
@@ -780,9 +801,11 @@
 
     return semua.map((item, idx) => {
       const p = item.props || {};
+      const tingkat = item.type === "flood" || item.type === "sat" ? tingkatKejadian(p) : "";
       return {
         no: idx + 1,
         kategori: item.kategori,
+        tingkat: tingkat ? LABEL_TINGKAT[tingkat] || tingkat : "",
         judul: formatJudulKejadian(p.judul || "Kejadian"),
         wilayah: p.wilayah || "Provinsi Riau",
         waktu: p.waktu || "-",
@@ -911,8 +934,10 @@
       pdf.text("Legenda:", marginX, y);
       const legendaItems = [
         { warna: [239, 68, 68], teks: "Hotspot Satelit" },
-        { warna: [59, 130, 246], teks: "Laporan Banjir" },
         { warna: [6, 182, 212], teks: "Banjir Satelit / Alert" },
+        { warna: [56, 189, 248], teks: "Banjir Ringan" },
+        { warna: [245, 158, 11], teks: "Banjir Sedang" },
+        { warna: [220, 38, 38], teks: "Banjir Berat" },
         { warna: [14, 165, 233], teks: "Curah Hujan" }
       ];
       let lx = marginX + 18;
@@ -1009,10 +1034,18 @@
 
         barisKejadian.forEach((row, idx) => {
           const ketGabung = `${row.keterangan} (${row.waktu})`;
+          const teksKategori = row.tingkat ? `${row.kategori} (${row.tingkat})` : row.kategori;
+          const linesKategori = pdf.splitTextToSize(teksKategori, colWidths[1] - 3);
           const linesJudul = pdf.splitTextToSize(row.judul, colWidths[2] - 3);
           const linesWil = pdf.splitTextToSize(row.wilayah, colWidths[3] - 3);
           const linesKet = pdf.splitTextToSize(ketGabung, colWidths[4] - 3);
-          const maxLines = Math.max(linesJudul.length, linesWil.length, linesKet.length, 1);
+          const maxLines = Math.max(
+            linesKategori.length,
+            linesJudul.length,
+            linesWil.length,
+            linesKet.length,
+            1
+          );
           const rowH = Math.max(8, maxLines * 4 + 3);
 
           if (y2 + rowH > pageHeight - 16) {
@@ -1038,7 +1071,7 @@
           curX += colWidths[0];
 
           pdf.setFont("helvetica", "bold");
-          pdf.text(row.kategori, curX, y2 + 4.8);
+          pdf.text(linesKategori, curX, y2 + 4.8);
           curX += colWidths[1];
 
           pdf.setFont("helvetica", "bold");

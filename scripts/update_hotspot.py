@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -163,10 +164,26 @@ def simpan_geojson(path, fitur, meta=None):
     os.replace(tmp_path, path)
 
 
-def ambil_csv(url):
+def ambil_url(url, timeout=30, maks_percobaan=3):
+    """Unduh URL dengan retry dan jeda bertahap (1s, 2s). Tidak mencetak URL."""
     req = urllib.request.Request(url, headers={"User-Agent": "peta-riau-monitor/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as res:
-        return [line.decode("utf-8") for line in res.readlines()]
+    for percobaan in range(1, maks_percobaan + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                return res.read()
+        except Exception as e:
+            if percobaan == maks_percobaan:
+                raise
+            jeda = 2 ** (percobaan - 1)
+            print(
+                f"Percobaan {percobaan}/{maks_percobaan} gagal mengunduh: {e}. "
+                f"Ulangi dalam {jeda} detik."
+            )
+            time.sleep(jeda)
+
+
+def ambil_csv(url):
+    return ambil_url(url, timeout=30).decode("utf-8").splitlines()
 
 
 def parse_hotspot(lines, sumber, sudah_ada):

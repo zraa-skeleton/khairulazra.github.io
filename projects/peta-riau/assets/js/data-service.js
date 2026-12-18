@@ -285,7 +285,45 @@
     }
   }
 
+  const TINGKAT_BANJIR = ["ringan", "sedang", "berat"];
+
+  function klasifikasiKeparahanBanjir(props) {
+    const p = props || {};
+    const tingkatAda = String(p.tingkat || "").toLowerCase();
+    if (TINGKAT_BANJIR.includes(tingkatAda)) return tingkatAda;
+
+    const keterangan = String(p.keterangan || "").toLowerCase();
+    const radius = Number(p.radius_km) || 0;
+
+    let tinggiCm = 0;
+    const cocokCm = keterangan.match(/(\d+(?:[.,]\d+)?)\s*cm\b/g) || [];
+    cocokCm.forEach((t) => {
+      const n = Number(t.replace(/[^\d.,]/g, "").replace(",", "."));
+      if (!Number.isNaN(n)) tinggiCm = Math.max(tinggiCm, n);
+    });
+    const cocokM = keterangan.match(/(\d+(?:[.,]\d+)?)\s*(?:m\b|meter\b)/g) || [];
+    cocokM.forEach((t) => {
+      const n = Number(t.replace(/[^\d.,]/g, "").replace(",", "."));
+      if (!Number.isNaN(n)) tinggiCm = Math.max(tinggiCm, n * 100);
+    });
+
+    let skor = 1;
+    if (tinggiCm >= 100) skor = 3;
+    else if (tinggiCm >= 50) skor = Math.max(skor, 2);
+    else if (tinggiCm > 0) skor = Math.max(skor, 1);
+
+    if (radius >= 2) skor = Math.max(skor, 3);
+    else if (radius >= 1) skor = Math.max(skor, 2);
+
+    if (/banjir bandang|arus kencang|sangat parah|deras/.test(keterangan)) skor = 3;
+    else if (/parah|dalam|terendam/.test(keterangan)) skor = Math.max(skor, 2);
+
+    return skor >= 3 ? "berat" : skor === 2 ? "sedang" : "ringan";
+  }
+
   function mapRowToFeature(row) {
+    const keterangan = row.keterangan || "Laporan banjir dari pengguna peta.";
+    const radius_km = Number(row.radius_km) || 0.8;
     return {
       type: "Feature",
       properties: {
@@ -294,8 +332,9 @@
         status: row.status || "approved",
         judul: row.judul || "Laporan Banjir",
         wilayah: row.wilayah || "Kota Pekanbaru",
-        keterangan: row.keterangan || "Laporan banjir dari pengguna peta.",
-        radius_km: Number(row.radius_km) || 0.8,
+        keterangan,
+        radius_km,
+        tingkat: klasifikasiKeparahanBanjir({ keterangan, radius_km }),
         waktu: formatWaktuWIB(row.created_at),
         created_at: row.created_at
       },
@@ -492,6 +531,7 @@
     logoutAdmin,
     fetchBatasWilayah,
     fetchDataBencanaGeoJSON,
+    klasifikasiKeparahanBanjir,
     fetchLaporanBanjirSupabase,
     fetchSemuaLaporanAdminSupabase,
     updateStatusLaporanBanjirSupabase,
