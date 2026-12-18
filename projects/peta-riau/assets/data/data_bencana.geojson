@@ -5,6 +5,42 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.41 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.22263,
+          1.37234
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kota Dumai)",
+        "wilayah": "Kota Dumai",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 314.67 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-18"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.83578,
+          2.64748
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.6 K. Radius pantau 1.5 km.",
@@ -39,9 +75,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-18T07:00:07+07:00",
-    "hotspot_sync_wib": "2026-12-18 07:00 WIB",
-    "hotspot_count": 2,
+    "hotspot_sync": "2026-12-19T04:00:11+07:00",
+    "hotspot_sync_wib": "2026-12-19 04:00 WIB",
+    "hotspot_count": 4,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
