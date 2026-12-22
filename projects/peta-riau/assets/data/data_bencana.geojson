@@ -41,6 +41,24 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Siak)",
+        "wilayah": "Kab. Siak",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.28 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-22"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.39003,
+          0.84711
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Siak)",
         "wilayah": "Kab. Siak",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 306.75 K. Radius pantau 1.5 km.",
@@ -165,9 +183,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-23T03:00:14+07:00",
-    "hotspot_sync_wib": "2026-12-23 03:00 WIB",
-    "hotspot_count": 9,
+    "hotspot_sync": "2026-12-23T04:20:12+07:00",
+    "hotspot_sync_wib": "2026-12-23 04:20 WIB",
+    "hotspot_count": 10,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
