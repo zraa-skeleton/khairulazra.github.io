@@ -133,24 +133,6 @@
         "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
         "wilayah": "Kab. Bengkalis",
-        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 306.7 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-20"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          102.39449,
-          2.73707
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
-        "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 306.96 K. Radius pantau 1.5 km.",
         "radius_km": 1.5,
         "waktu": "2026-12-21"
@@ -183,9 +165,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-23T04:20:12+07:00",
-    "hotspot_sync_wib": "2026-12-23 04:20 WIB",
-    "hotspot_count": 10,
+    "hotspot_sync": "2026-12-23T07:00:31+07:00",
+    "hotspot_sync_wib": "2026-12-23 07:00 WIB",
+    "hotspot_count": 9,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
