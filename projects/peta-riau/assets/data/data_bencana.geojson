@@ -108,12 +108,84 @@
           0.84897
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Kepulauan Meranti)",
+        "wilayah": "Kab. Kepulauan Meranti",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 338.17 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.22329,
+          1.77307
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Kepulauan Meranti)",
+        "wilayah": "Kab. Kepulauan Meranti",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 339.55 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.22279,
+          1.77636
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Kepulauan Meranti)",
+        "wilayah": "Kab. Kepulauan Meranti",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 333.86 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.18848,
+          1.79472
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
+        "wilayah": "Kab. Bengkalis",
+        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 329.96 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.41883,
+          2.24949
+        ]
+      }
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-24T07:10:13+07:00",
-    "hotspot_sync_wib": "2026-12-24 07:10 WIB",
-    "hotspot_count": 6,
+    "hotspot_sync": "2026-12-24T15:20:12+07:00",
+    "hotspot_sync_wib": "2026-12-24 15:20 WIB",
+    "hotspot_count": 10,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
