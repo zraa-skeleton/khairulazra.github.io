@@ -23,6 +23,42 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Indragiri Hilir)",
+        "wilayah": "Kab. Indragiri Hilir",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.08 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-28"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.33223,
+          -0.98567
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Kuantan Singingi)",
+        "wilayah": "Kab. Kuantan Singingi",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 301.86 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-28"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.41862,
+          -0.53233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Rokan Hulu)",
         "wilayah": "Kab. Rokan Hulu",
         "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.25 K. Radius pantau 1.5 km.",
@@ -39,9 +75,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-29T03:20:12+07:00",
-    "hotspot_sync_wib": "2026-12-29 03:20 WIB",
-    "hotspot_count": 2,
+    "hotspot_sync": "2026-12-29T04:20:11+07:00",
+    "hotspot_sync_wib": "2026-12-29 04:20 WIB",
+    "hotspot_count": 4,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
