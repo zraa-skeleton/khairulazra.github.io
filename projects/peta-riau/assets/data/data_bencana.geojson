@@ -59,6 +59,24 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
+        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Pelalawan)",
+        "wilayah": "Kab. Pelalawan",
+        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.43 K. Radius pantau 1.5 km.",
+        "radius_km": 1.5,
+        "waktu": "2026-12-29"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.89131,
+          0.44322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Rokan Hulu)",
         "wilayah": "Kab. Rokan Hulu",
         "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.25 K. Radius pantau 1.5 km.",
@@ -75,9 +93,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-29T04:20:11+07:00",
-    "hotspot_sync_wib": "2026-12-29 04:20 WIB",
-    "hotspot_count": 4,
+    "hotspot_sync": "2026-12-30T03:50:12+07:00",
+    "hotspot_sync_wib": "2026-12-30 03:50 WIB",
+    "hotspot_count": 5,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
