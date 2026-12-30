@@ -108,30 +108,12 @@
           1.05681
         ]
       }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Rokan Hulu)",
-        "wilayah": "Kab. Rokan Hulu",
-        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 302.25 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-27"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          100.2679,
-          1.1806
-        ]
-      }
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-30T04:10:12+07:00",
-    "hotspot_sync_wib": "2026-12-30 04:10 WIB",
-    "hotspot_count": 7,
+    "hotspot_sync": "2026-12-30T07:00:10+07:00",
+    "hotspot_sync_wib": "2026-12-30 07:00 WIB",
+    "hotspot_count": 6,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
