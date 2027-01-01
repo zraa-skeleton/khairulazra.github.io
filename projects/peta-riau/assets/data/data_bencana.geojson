@@ -5,24 +5,6 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Rokan Hulu)",
-        "wilayah": "Kab. Rokan Hulu",
-        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.88 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-29"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          100.00145,
-          -0.02762
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Pelalawan)",
         "wilayah": "Kab. Pelalawan",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 305.07 K. Radius pantau 1.5 km.",
@@ -54,48 +36,12 @@
           0.44287
         ]
       }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Pelalawan)",
-        "wilayah": "Kab. Pelalawan",
-        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 304.43 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-29"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          101.89131,
-          0.44322
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
-        "wilayah": "Kab. Bengkalis",
-        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 300.73 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-29"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          101.27675,
-          1.05681
-        ]
-      }
     }
   ],
   "meta": {
-    "hotspot_sync": "2026-12-31T07:00:12+07:00",
-    "hotspot_sync_wib": "2026-12-31 07:00 WIB",
-    "hotspot_count": 5,
+    "hotspot_sync": "2027-01-01T07:00:08+07:00",
+    "hotspot_sync_wib": "2027-01-01 07:00 WIB",
+    "hotspot_count": 2,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
