@@ -5,42 +5,6 @@
       "type": "Feature",
       "properties": {
         "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Pelalawan)",
-        "wilayah": "Kab. Pelalawan",
-        "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 305.07 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-30"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          101.89179,
-          0.44108
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
-        "judul": "Hotspot Satelit VIIRS_NOAA20_NRT (Kab. Pelalawan)",
-        "wilayah": "Kab. Pelalawan",
-        "keterangan": "Sumber: VIIRS_NOAA20_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 307.67 K. Radius pantau 1.5 km.",
-        "radius_km": 1.5,
-        "waktu": "2026-12-30"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          101.8898,
-          0.44287
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "jenis": "kebakaran",
         "judul": "Hotspot Satelit VIIRS_NOAA21_NRT (Kab. Bengkalis)",
         "wilayah": "Kab. Bengkalis",
         "keterangan": "Sumber: VIIRS_NOAA21_NRT. Tingkat kepercayaan: N. Suhu kecerahan: 305.34 K. Radius pantau 1.5 km.",
@@ -93,9 +57,9 @@
     }
   ],
   "meta": {
-    "hotspot_sync": "2027-01-02T03:00:07+07:00",
-    "hotspot_sync_wib": "2027-01-02 03:00 WIB",
-    "hotspot_count": 5,
+    "hotspot_sync": "2027-01-02T07:00:08+07:00",
+    "hotspot_sync_wib": "2027-01-02 07:00 WIB",
+    "hotspot_count": 3,
     "banjir_satelit_count": 0,
     "sumber": "NASA FIRMS",
     "banjir_satelit_sync": "2026-12-17T10:10:17+07:00",
